@@ -1,0 +1,27 @@
+# STD-FIELD-001
+
+Candidate complete-file vector derived from section 9 and the [candidate grammar](https://github.com/YoungLionOrganization/ddm-spec/blob/docs/v0.1.0-reader-bootstrap/BOOTSTRAP-DRAFT.md).
+
+```text
+44 44 4D 00 01 00 01 00 01 01 02 01 02 00 2A 00
+03 00
+01 05 04 00 6E 61 6D 65
+02 03 03 00 61 67 65
+03 05 05 00 73 63 6F 70 65
+03 00
+01 03 00 41 6C 69
+02 01 00 14
+03 04 00 72 65 61 64
+```
+
+| ID | Entry offset | Value offset | Expected result |
+|---|---:|---:|---|
+| 1 | 44 | 47 | STRING("Ali") |
+| 2 | 50 | 53 | UINT(20) |
+| 3 | 54 | 57 | STRING("read") |
+
+The decoded 61 bytes have SHA-256 `d54a8ea1de85d91fef4804d33976f8bd24c282dc85f999c29ead806919eafce7`.
+
+- STD-FIELD-001-TRUNCATED removes the last byte and retains the field length of four. Opening metadata and requesting field 1 succeeds. Full validation fails at the value starting at offset 57.
+- STD-FIELD-001-UTF8 replaces byte 60 with FF. Field 1 still decodes. Full validation fails with invalid UTF-8 at offset 60.
+- STD-FIELD-001-TRAILING appends one zero byte. Full validation detects trailing data starting at offset 61.
