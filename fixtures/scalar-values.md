@@ -8,7 +8,7 @@
 
 The header ends at byte 33. Fields yield FLOAT(1.0), DECIMAL(12345 × 10⁻³),
 TIMESTAMP(−1 ns relative to epoch), and DURATION(+1 ns). The decimal
-coefficient occupies offsets 42–43 and the exponent occupies offset 45.
-Set the exponent length at offset 44 to zero to exercise empty-integer
+coefficient occupies offsets 43–44 and the exponent occupies offset 46.
+Set the exponent length at offset 45 to zero to exercise empty-integer
 rejection. Replace the declared FLOAT length at offset 35 with three to
 exercise unsupported FLOAT width validation.
