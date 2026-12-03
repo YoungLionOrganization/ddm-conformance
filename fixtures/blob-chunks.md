@@ -12,3 +12,19 @@ logical size is 18 bytes. A range of four bytes beginning at logical
 offset seven is "8912". Altering the last stored byte invalidates only
 the second chunk's checksum. Opening and reading the first chunk still
 succeed. Full validation detects the invalid chunk.
+
+## Single framed Zstd chunk
+
+```text
+44 44 4D 00 01 01 10 00 01 01 01 01 01 01 11 00
+00 0A 01
+01 12 09 3B CB 79 0D
+28 B5 2F FD 20 09 49 00 00 31 32 33 34 35 36 37 38 39
+```
+
+This independently encoded Zstd frame stores the nine bytes "123456789".
+The chunk CRC covers the full eighteen-byte frame. With the Zstd provider
+enabled, reading logical bytes [2, 5) returns "345". With the provider
+disabled, opening still exposes the logical length and reading returns
+a provider-unavailable error. Corrupting the frame yields an integrity
+error on either build.
