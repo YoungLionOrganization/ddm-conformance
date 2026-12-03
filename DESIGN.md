@@ -1,12 +1,68 @@
-# Teknik dayanaklar
+# ddm-conformance design requirements and engineering notes
 
-Aşağıdaki bölümler özgün taslaktan alınmıştır. Örnek ID ve byte düzenlerinin durumu merkezi karar kaydında izlenir.
+The worked guidance below expands the architecture brief for this component. The numbered sections that follow preserve its requirements, examples and draft alternatives. Consult the [decision report](https://github.com/YoungLionOrganization/ddm-spec/blob/main/DECISIONS.md) before treating a proposed allocation or encoding as stable.
 
-# 9. StandardDDM tam binary örneği
+## Fixture contracts and review procedure
 
-Aşağıdaki binary örneğini temel test vector'larından biri olarak değerlendir.
+The published corpus should let a reader implementer answer three questions for each case. Which rules govern the bytes? What should the operation return? How can another person reproduce the assertion? A descriptor-only illustration can test one decoder routine. To test file dispatch, supply a complete header, sections and registry or schema in the locations declared by the chosen grammar.
 
-Mantıksal veri:
+| Manifest entry | Meaning |
+| --- | --- |
+| Case ID and revision | Stable case identity and the revision of its input and expectation |
+| Authority | Specification commit or release, section number, approved decision where applicable, and candidate or approved status |
+| Operation and scope | Decode a file, decode a bounded section, encode canonically, read by index, convert, or compare typed values |
+| Input and context | Immutable bytes or content digest, byte count, offset origin, effective widths and byte order, referenced registries, schema and layout versions |
+| Reader configuration | Admitted features and encodings, required external references and limits used to decide the case |
+| Expected result | One typed value, a sequence of typed values, an exact canonical byte string, a preserved opaque field, or a specified error category |
+| Review and provenance | Independent derivation, byte worksheet, authoring tool if any and revisions superseded by this case |
+
+Use decimal text for expected integers larger than the common host range. Represent a missing field, present null, empty string and zero as distinguishable states. For references, compare target identity and sharing where these are observable. A recursive expansion of a cyclic graph cannot serve as its expected result. If a diagnostic location is part of an assertion, specify its origin and whether it identifies the field, its length or the first unavailable byte. Until the specification establishes that convention, assert the category and keep the offset as diagnostic evidence.
+
+### Three worked cases
+
+**StandardDDM field root.** In the complete draft file in section 9, bytes 0–15 form the bootstrap, bytes 16–17 give the registry count and bytes 18–41 describe three fields. The field count begins at byte 42. Byte offsets below are zero-based and ends are exclusive.
+
+| Field | Start of entry | Payload range | Expected typed value |
+| --- | ---: | --- | --- |
+| 1, name | 44 | [47, 50) | STRING("Ali") |
+| 2, age | 50 | [53, 54) | UINT(20) |
+| 3, scope | 54 | [57, 61) | STRING("read") |
+
+The 61 binary bytes have SHA-256 digest `d54a8ea1de85d91fef4804d33976f8bd24c282dc85f999c29ead806919eafce7`. The digest covers decoded bytes, excluding the whitespace of the hex listing. A 60-byte prefix still advertises four payload bytes for field 3 but supplies three. The candidate expectation is `TRUNCATED_INPUT` with no successful complete-file result. The case is tied to the draft 16-byte bootstrap and local field/type assignments.
+
+**SchemaDDM schema-directed record.** With the schema in source section 16, the nine record bytes `00 01 00 14 03 00 41 6C 69` contain a 3-byte UINT at [0, 3), a 1-byte UINT at [3, 4), a 2-byte little-endian length at [4, 6) and UTF-8 data at [6, 9). The expected values are UINT(256), UINT(20) and STRING("Ali"). Bind the schema and framing explicitly in the fixture. A payload-only reader supplied with these nine bytes and no schema has insufficient information to infer field boundaries. In the negative sibling, remove byte 8 while keeping the schema and length field. Check that decoding reports the truncated final value. A separate evolution case can encode the first integer with a 4-byte schema field. Both controls should yield UINT(256) when bound to their respective revisions.
+
+**PackedDDM fixed-width sequence.** With UINT, width 3, count 4 and little-endian order, the 12-byte payload `0A 00 00 14 00 00 00 01 00 00 00 01` yields [10, 20, 256, 65536]. Reading element 2 uses [6, 9). A missing final byte leaves the fourth element incomplete. Check the claimed extent against the supplied section before returning a successful full decode. For a block-adaptive sibling with the same values, two width-1 values occupy two bytes, a width-2 value occupies two bytes and a width-3 value occupies three bytes, excluding descriptors. A reader that carries the first block's stride into later blocks will return the wrong values or consume the wrong extent.
+
+### Failure classification
+
+Separate format validity from execution under a particular resource policy. A syntactically valid fixture may decode under one budget and return `RESOURCE_LIMIT` under a smaller one. Pin both configurations and compare the two expected results. Keep deliberately malformed cases small enough to isolate the condition under review.
+
+| Control | Variation | Evidence to retain |
+| --- | --- | --- |
+| Supported framed extension preceding a known field | Reader lacks the optional extension but has a rule for skipping it | Position and value of the following field |
+| Same file and reader capability | Mark the unknown extension required under the adopted grammar | Required-feature rejection, reader capability list and specification rule |
+| Monotone offsets ending at the declared data length | Set an offset larger than the data extent | Offset-table rule and resulting error category |
+| Complete record with valid schema and layout revision | Select an unsupported required version | Version fields actually inspected and compatibility rule |
+| Registry containing unique IDs | Duplicate one ID under a rule that requires uniqueness | Offending registry and ID, plus diagnostic if defined |
+| Fixed record or sequence that fits configured limits | Lower the maximum decoded elements below the declared count | Unchanged input digest, two distinct configurations and their outcomes |
+
+Precedence between multiple defects requires a specification rule before an exact error category can be mandated. Keep multi-defect cases out of the single-fault corpus unless error precedence itself is the property under test.
+
+### Interoperability and publishing
+
+A release report records the reader build, fixture release, enabled profile/layout revisions and operation. For each profile, list required case count, passes, mismatches, unexpected exits and cases without an observed result. Every reported number should resolve to case IDs. For instance, a missing SCH-OPT result prevents a complete SchemaDDM reader claim even if every available StandardDDM and PackedDDM fixture passed.
+
+Test old and new readers independently against old and new producer samples. Record schema version and physical layout version separately. A physical width increase with the same logical field IDs needs a case for each old and new layout plus an expected outcome for older readers lacking the new layout. Record any downgrade or opaque-field preservation contract exercised by a converter. Preserve old vector bytes when publishing a corrected or superseding case so an earlier report can be reproduced.
+
+A fixture runner should expose the actual decoded logical value or structured error independently of its pass/fail comparison. A mismatch report should include the input digest and the first differing field, element or byte where available. If an adapter cannot express a required type or retrieve an error category, report missing evidence for that operation. The initial reader gate, canonical writer gate, optional profile claims and component-specific crash or runtime results each need an explicit scope and reproducible evidence.
+
+---
+
+# 9. Complete StandardDDM binary example
+Consider the following binary example as a baseline test vector.
+
+Logical data
 
 ```text
 name  = "Ali"
@@ -22,7 +78,7 @@ Registry:
 03 = scope, STRING
 ```
 
-Bu örnekte:
+This example uses the following settings.
 
 ```text
 ID_WIDTH = 1
@@ -33,7 +89,7 @@ OFFSET_WIDTH = 2
 BYTE_ORDER = LITTLE_ENDIAN
 ```
 
-Minimal registry entry düzeni:
+Minimal registry entry layout
 
 ```text
 FIELD_ID | TYPE_ID | NAME_LENGTH | NAME_BYTES
@@ -49,9 +105,9 @@ Registry binary:
 03 05 05 00 73 63 6F 70 65
 ```
 
-Registry count dahil boyut 26 byte'tır.
+The registry occupies 26 bytes including the entry count.
 
-Örnek 16 byte bootstrap header ile birlikte header boyutu:
+Including the example's 16-byte bootstrap header, the header size is
 
 ```text
 16 + 26 = 42 bytes
@@ -73,17 +129,17 @@ Body:
 03 04 00 72 65 61 64
 ```
 
-Body içerisinde hiçbir field için TYPE tekrar edilmemiştir.
+All fields omit TYPE in the body.
 
-Body boyutu 19 byte'tır.
+The body occupies 19 bytes.
 
-Toplam minimal örnek dosya boyutu:
+The complete minimal example file occupies
 
 ```text
 42 + 19 = 61 bytes
 ```
 
-Tam örnek:
+Complete example
 
 ```text
 44 44 4D 00 01 00 01 00
@@ -102,18 +158,16 @@ Tam örnek:
 03 04 00 72 65 61 64
 ```
 
-Bu örnek seçilen minimal header ve registry grameri için geçerlidir.
+This example applies to the selected minimal header and registry grammar.
 
-Nihai specification'da header framing değiştirilirse test vector'ları buna göre yeniden oluştur.
+Regenerate the test vectors if the final specification changes the header framing.
 
 ---
 
-
 # 19. ColumnarDDM
+ColumnarDDM must organize physical storage by column.
 
-ColumnarDDM satırları değil sütunları fiziksel olarak saklamalıdır.
-
-Örnek veri:
+Example data
 
 ```text
 id       name      age
@@ -122,7 +176,7 @@ id       name      age
 65536    Çağ       21
 ```
 
-Mantıksal schema:
+Logical schema
 
 ```text
 id:   UINT
@@ -148,9 +202,9 @@ age:
     WIDTH = 1
 ```
 
-TYPE schema üzerinden biliniyorsa column directory içerisinde yeniden saklanması zorunlu değildir.
+If the schema determines TYPE, the column directory may omit it.
 
-Self-describing column section'larında bağımsız TYPE tanımı bulunabilir. Bu durum gerekli context'e göre belirlenmelidir.
+A self-describing column section may include an independent TYPE definition. Determine whether one is needed from the context in which the section must be read.
 
 ## 19.1. Columnar layout
 
@@ -171,7 +225,7 @@ COLUMN_DIRECTORY
 COLUMN_BLOCKS
 ```
 
-Gerekirse column descriptor TYPE veya TYPE_REFERENCE içerebilir.
+A column descriptor may include TYPE or TYPE_REFERENCE when needed.
 
 ## 19.2. UINT column
 
@@ -185,9 +239,9 @@ COUNT = 3
 00 00 01
 ```
 
-Payload boyutu 9 byte.
+The payload occupies 9 bytes.
 
-TYPE ve WIDTH her VALUE için tekrarlanmaz.
+Individual values omit TYPE and WIDTH.
 
 ## 19.3. STRING column
 
@@ -212,9 +266,9 @@ Data:
 C3 87 61 C4 9F
 ```
 
-Offset table 8 byte, STRING data 11 byte.
+The offset table occupies 8 bytes and the STRING data occupies 11 bytes.
 
-Toplam 19 byte.
+The total is 19 bytes.
 
 ## 19.4. Nullable UINT column
 
@@ -243,19 +297,19 @@ Data:
 14 00 15
 ```
 
-Tam payload:
+Complete payload
 
 ```text
 05 14 00 15
 ```
 
-NULL slot içerisindeki `00` VALUE olarak yorumlanmamalıdır.
+The `00` in the NULL slot must never be interpreted as a VALUE.
 
-## 19.5. Tam ColumnarDDM binary örneği
+## 19.5. Complete ColumnarDDM binary example
 
-Bu örnekte bağımsız okunabilen column descriptor'ları için TYPE alanı bulunmaktadır.
+Each column descriptor in this example includes a TYPE field so that it can be read independently.
 
-Yerel encoding kodları:
+Local encoding codes
 
 ```text
 01 = FIXED_WIDTH
@@ -279,7 +333,7 @@ Column directory:
 03 03 03 01 00 3C 00 04 00
 ```
 
-Directory'deki her entry:
+Each directory entry has this layout.
 
 ```text
 FIELD_ID | TYPE | ENCODING | WIDTH | OFFSET | LENGTH
@@ -294,15 +348,15 @@ Payload:
 0030: 00 41 6C 69 45 63 65 C3 87 61 C4 9F 05 14 00 15
 ```
 
-Toplam 64 byte.
+The total is 64 bytes.
 
-Global header ve registry'ler dahil değildir.
+This size excludes the global header and registries.
 
-Bu örneğin optimize edilmiş, schema-dependent versiyonunda TYPE alanları column directory'den de kaldırılabilir.
+An optimized, schema-dependent version of this example may omit the TYPE fields from the column directory as well.
 
 ## 19.6. Row groups
 
-Bir milyon kaydı tek bir column block olarak saklama zorunluluğu olmamalıdır.
+It must be possible to store one million records across multiple column blocks.
 
 ```text
 ROW_GROUP 0
@@ -318,16 +372,16 @@ ROW_GROUP 3
     id WIDTH = 4
 ```
 
-Mantıksal column tipi bütün gruplarda UINT kalır.
+The logical column type remains UINT across all groups.
 
-Her row group kendi encoding ve compression metadata'sına sahip olabilir.
+Each row group may carry its own encoding and compression metadata.
 
-ColumnarDDM aşağıdaki özellikleri desteklemelidir:
+ColumnarDDM must support the following features.
 
 - Column projection.
 - Predicate pushdown.
 - Zone maps.
-- Block-level minimum ve maximum.
+- Block-level minimum and maximum.
 - Null counts.
 - Dictionary statistics.
 - Vectorized scanning.
@@ -343,20 +397,18 @@ ColumnarDDM aşağıdaki özellikleri desteklemelidir:
 - Update delta blocks.
 - Compaction.
 
-Nested LIST ve RECORD column'ları için parent-child offset, presence ve validity ilişkileri tasarlanmalıdır.
+For nested LIST and RECORD columns, define the parent-child relationships for offsets, presence, and validity.
 
-Variable-width STRING güncellemeleri bütün dosyanın yeniden yazılmasına neden olmamalıdır. Block-level replacement veya delta storage değerlendir.
+Updating a variable-width STRING must be possible without rewriting the entire file. Evaluate block-level replacement or delta storage.
 
 ---
 
-
-# 36. Metadata ve VALUE overflow yönetimi
-
-DDM içerisinde iki farklı büyüme problemi bulunur.
+# 36. Managing metadata and VALUE overflow
+DDM has two distinct growth problems.
 
 ## 36.1. VALUE width overflow
 
-Örneğin:
+Example:
 
 ```text
 UINT WIDTH = 1
@@ -368,20 +420,20 @@ REQUIRED WIDTH = 2
 VALUE = 256
 ```
 
-Çözüm profile ve width policy'ye göre belirlenmelidir.
+The profile and width policy must determine how to handle the overflow.
 
 ## 36.2. Metadata width overflow
 
-Örneğin:
+Example:
 
 ```text
 LENGTH_WIDTH = 1
 Maximum representable length = 255
 ```
 
-256 byte STRING saklamak istendiğinde LENGTH_WIDTH yetersiz kalır.
+A one-byte LENGTH_WIDTH cannot represent the length of a 256-byte STRING.
 
-Bu durumda:
+In this case, consider:
 
 - Header migration.
 - Section-specific width override.
@@ -389,15 +441,13 @@ Bu durumda:
 - Chunking.
 - Explicit alternative metadata encoding.
 
-değerlendirilmelidir.
+Never silently change the width in the global header.
 
-Global header'daki width değerinin sessizce değiştirilmesi yasaktır.
-
-Mevcut binary veriler eski width ile parse edilmeye devam edebilmelidir.
+Existing binary data must remain readable using its original width.
 
 ## 36.3. Arithmetic safety
 
-Decoder içerisinde aşağıdaki unsafe yaklaşımı kullanma:
+Avoid the following unsafe check in the decoder:
 
 ```cpp
 if (offset + length > file_size) {
@@ -405,7 +455,7 @@ if (offset + length > file_size) {
 }
 ```
 
-Bunun yerine host tip dönüşümleri doğrulandıktan sonra subtraction-based bounds checking veya checked arithmetic kullan.
+After verifying host type conversions, use subtraction-based bounds checks or checked arithmetic instead.
 
 ```cpp
 if (offset > file_size ||
@@ -414,7 +464,7 @@ if (offset > file_size ||
 }
 ```
 
-Aşağıdaki bütün işlemler kontrol edilmelidir:
+Check all of the following operations:
 
 ```text
 OFFSET + LENGTH
@@ -426,18 +476,16 @@ ALLOCATION SIZE
 DECOMPRESSION SIZE
 ```
 
-Format arbitrary-precision değerleri destekleyebilir. Ancak decoder sınırsız RAM tahsis etmek zorunda değildir.
+The format may support arbitrary-precision values without requiring a decoder to allocate unlimited RAM.
 
-Resource limit ve format capacity ayrı kavramlar olmalıdır.
+Treat resource limits and format capacity as separate concepts.
 
 ---
 
+# 39. DDM Compression, Encryption, and Integrity
+Compression, encryption, and integrity operations must be independent of the logical Type ID.
 
-# 39. DDM Compression, Encryption ve Integrity
-
-Compression, encryption ve integrity işlemleri mantıksal Type ID'den bağımsız olmalıdır.
-
-Örnek:
+Example:
 
 ```text
 TYPE = STRING
@@ -446,9 +494,9 @@ COMPRESSION = ZSTD
 ENCRYPTION = NONE
 ```
 
-Codec registry oluştur.
+Create a codec registry.
 
-Compression için uygun algoritmaları değerlendir:
+Evaluate suitable compression algorithms:
 
 ```text
 NONE
@@ -457,11 +505,11 @@ ZSTD
 DEFLATE
 ```
 
-Bunların tamamı zorunlu runtime dependency olmak zorunda değildir.
+These algorithms need not all be mandatory runtime dependencies.
 
-Basit DDM Core sıkıştırma olmadan çalışabilmelidir.
+The basic DDM Core must work without compression.
 
-Her compressed block:
+Each compressed block must carry:
 
 ```text
 STORED_LENGTH
@@ -470,17 +518,15 @@ COMPRESSION_CODEC
 CODEC_PARAMETERS
 ```
 
-taşımalıdır.
+Encrypted blocks must use authenticated encryption.
 
-Encrypted block'lar authenticated encryption kullanmalıdır.
+Key management must have security policies independent of the file format.
 
-Key management dosya formatından bağımsız güvenlik politikalarına sahip olmalıdır.
+Ensure nonce uniqueness and verify authentication tags.
 
-Nonce uniqueness ve authentication tag doğrulaması sağlanmalıdır.
+Distinguish checksums from cryptographic authentication.
 
-Checksum ile cryptographic authentication birbirine karıştırılmamalıdır.
-
-Desteklenebilecek integrity yöntemleri:
+Possible integrity mechanisms include:
 
 ```text
 CRC32C
@@ -490,16 +536,14 @@ Digital signature
 Merkle root
 ```
 
-Checksum yalnızca bozulma tespitinde kullanılabilir; saldırgana karşı authentication garantisi vermez.
+A checksum can detect corruption. It cannot guarantee authenticity against an attacker.
 
 ---
 
-
 # 40. Canonical Encoding
+DDM must be able to map the same logical VALUE to a deterministic representation.
 
-DDM aynı mantıksal VALUE'nun deterministik bir representation'a dönüştürülmesini sağlayabilmelidir.
-
-Canonical encoding aşağıdaki alanlarda kullanılır:
+Canonical encoding is used for:
 
 ```text
 Content hash
@@ -510,11 +554,11 @@ Deterministic serialization
 Cross-platform equality
 ```
 
-Canonical kurallar:
+Canonical rules:
 
 - Minimal integer representation.
 - Signed integer sign-extension policy.
-- Deterministic field order, order-insensitive record'larda.
+- Deterministic field order in order-insensitive records.
 - Map key ordering.
 - Set element ordering.
 - NaN canonicalization policy.
@@ -524,26 +568,24 @@ Canonical kurallar:
 - Registry identity.
 - Custom type identity.
 
-Referans içeren cyclic graph'ların canonical hashing işlemi ayrı tasarım gerektirir.
+Canonical hashing of cyclic graphs containing references requires a separate design.
 
-Bütün graph'ların sıradan recursive hash ile güvenli şekilde hash'lenebileceğini varsayma.
+Do not assume an ordinary recursive hash can safely hash every graph.
 
-Canonical logical hash ile physical binary hash ayrı tutulmalıdır.
+Keep the canonical logical hash separate from the physical binary hash.
 
 ---
 
+# 50. WAL and Recovery
+DDM DB may use write-ahead logging (WAL) based on JournalDDM.
 
-# 50. WAL ve Recovery
+Write-ahead rule
 
-DDM DB JournalDDM tabanlı Write-Ahead Logging kullanabilir.
+Before writing a change to a persistent data page, make the WAL record required for that change durable.
 
-Temel kural:
+Acknowledge a commit only after the commit record is durable as required by the selected durability policy.
 
-Kalıcı data page'e bir değişiklik yazılmadan önce o değişikliğin gerekli WAL kaydı durable hale getirilmelidir.
-
-Commit cevabı, seçilen durability politikası gereğince commit record durable olmadan verilmemelidir.
-
-Recovery:
+Recovery
 
 ```text
 Open database
@@ -561,13 +603,13 @@ Undo or discard incomplete work
 Restore consistency
 ```
 
-Seçilen recovery algoritmasına göre undo/redo veya copy-on-write tabanlı recovery kullanılabilir.
+Depending on the chosen algorithm, recovery may use undo/redo or copy-on-write.
 
-Steal/no-steal ve force/no-force buffer policy kararlarını belgeleyin.
+Document the decisions on steal/no-steal and force/no-force buffer policies.
 
-Gerekirse ARIES benzeri recovery yaklaşımlarını değerlendir.
+Consider ARIES-style recovery if appropriate.
 
-Checkpoint:
+A checkpoint may include the following information.
 
 ```text
 Checkpoint LSN
@@ -576,20 +618,16 @@ Dirty pages
 Durable state information
 ```
 
-içerebilir.
+Rotate or truncate the WAL only after verifying that recovery, snapshots, and replication no longer require the old records.
 
-WAL rotation ve truncation ancak eski kayıtların recovery, snapshot veya replication için gerekli olmadığı doğrulandıktan sonra yapılmalıdır.
-
-Crash recovery testlerinde işlem her olası yazma sınırında kesilebilmelidir.
+Crash recovery tests must be able to interrupt the process at every possible write boundary.
 
 ---
 
+# 51. MVCC and Concurrency
+DDM DB must support multiple readers and writers.
 
-# 51. MVCC ve Concurrency
-
-DDM DB birden fazla okuyucu ve yazıcıyı yönetebilmelidir.
-
-MVCC uygulanacaksa her record version aşağıdaki metadata'nın uygun alt kümesini taşıyabilir:
+If MVCC is implemented, each record version may carry an appropriate subset of the following metadata.
 
 ```text
 BEGIN_VERSION
@@ -599,9 +637,9 @@ DELETING_TRANSACTION
 PREVIOUS_VERSION_REF
 ```
 
-Snapshot visibility kuralları kesin olarak tanımlanmalıdır.
+Define snapshot visibility rules precisely.
 
-Isolation seviyelerini ayrı ayrı değerlendir:
+Evaluate each isolation level separately.
 
 ```text
 READ COMMITTED
@@ -609,11 +647,11 @@ SNAPSHOT ISOLATION
 SERIALIZABLE
 ```
 
-Snapshot isolation ile serializable isolation aynı şey değildir.
+Distinguish snapshot isolation from serializable isolation.
 
-Write skew, phantom reads, lost update ve dirty read gibi concurrency anomalilerini test et.
+Test concurrency anomalies such as write skew, phantom reads, lost updates, and dirty reads.
 
-Concurrency altyapısı:
+Concurrency mechanisms may include the following.
 
 ```text
 Transaction locks
@@ -625,20 +663,16 @@ Lock timeout
 Version visibility
 ```
 
-içerebilir.
+MVCC must allow old versions to be reclaimed.
 
-MVCC eski version'ların sonsuza kadar tutulmasını gerektirmemelidir.
-
-Vacuum veya garbage collection aktif snapshot'ların ihtiyaç duyduğu version'ları korumalıdır.
+Vacuum or garbage collection must preserve versions that active snapshots still need.
 
 ---
 
+# 59. Performance goals
+Base DDM performance measurements on actual, reproducible benchmarks.
 
-# 59. Performans hedefleri
-
-DDM için performans ölçümü gerçek ve tekrarlanabilir benchmark'lara dayanmalıdır.
-
-Ölçülecek metrikler:
+Metrics to measure
 
 ```text
 Encoded size
@@ -658,7 +692,7 @@ Startup latency
 Compression ratio
 ```
 
-DDM DB benchmark'ları:
+DDM DB benchmarks
 
 ```text
 Single record insert
@@ -677,38 +711,36 @@ Index build
 Compaction
 ```
 
-Veri setleri:
+Datasets
 
-- Küçük heterojen kayıtlar.
-- Bir milyon benzer record.
-- Büyük arbitrary-precision integer'lar.
-- Çok farklı STRING uzunlukları.
-- Tekrarlanan STRING değerleri.
+- Small, heterogeneous records.
+- One million similar records.
+- Large arbitrary-precision integers.
+- STRING values with widely varying lengths.
+- Repeated STRING values.
 - Sparse data.
 - Nested records.
-- Cyclic graph.
-- Büyük binary blob.
-- Zaman serileri.
+- A cyclic graph.
+- A large binary blob.
+- Time series.
 - Numeric tensor.
 - Database OLTP workload.
 - Database OLAP workload.
 
-Uygun alanlarda JSON, MessagePack, CBOR ve benzer serialization formatlarıyla karşılaştırma yap.
+Where appropriate, compare DDM with JSON, MessagePack, CBOR, and similar serialization formats.
 
-Columnar storage için uygun columnar formatlarla, database işlemleri için SQLite ve uygun alternatiflerle karşılaştırma değerlendir.
+Consider suitable columnar formats for storage comparisons, and SQLite and suitable alternatives for database operations.
 
-Farklı semantik ve durability garantilerine sahip sistemleri eşitmiş gibi karşılaştırma.
+Account for differences in semantics and durability guarantees when comparing systems.
 
-Gerçek benchmark yapılmadan performans üstünlüğü iddiasında bulunma.
+Claim a performance advantage only after running actual benchmarks.
 
 ---
 
+# 60. Security and safe binary parsing
+The DDM parser must be able to open untrusted files.
 
-# 60. Security ve güvenli binary parsing
-
-DDM parser güvenilmeyen dosyaları açabilmelidir.
-
-Aşağıdaki risklere karşı koruma geliştir:
+Provide safeguards against the following risks.
 
 ```text
 Integer overflow
@@ -733,11 +765,11 @@ Malformed bytecode
 Untrusted function execution
 ```
 
-Her parser allocation öncesinde length ve resource limits kontrolü yapmalıdır.
+Every parser must check lengths and resource limits before allocating memory.
 
-Bir reference graph'ın döngü içermesi tek başına geçersiz değildir. Ancak traversal ve materialization algoritmaları döngüleri güvenli yönetmelidir.
+Cycles are valid in a reference graph. Traversal and materialization algorithms must handle them safely.
 
-Varsayılan limits:
+The following default limits must be configurable.
 
 ```text
 Maximum file size
@@ -751,18 +783,14 @@ Maximum runtime instructions
 Maximum function recursion
 ```
 
-konfigüre edilebilir olmalıdır.
-
-Limit aşıldığında açık ve yapılandırılmış error döndürülmelidir.
+Return a clear, structured error when a limit is exceeded.
 
 ---
 
-
 # 61. Error model
+DDM must use a structured error system.
 
-DDM yapılandırılmış bir hata sistemi kullanmalıdır.
-
-Örnek kategoriler:
+Example categories
 
 ```text
 INVALID_MAGIC
@@ -786,7 +814,7 @@ TRANSACTION_CONFLICT
 DATABASE_CORRUPTION
 ```
 
-Error metadata mümkün olduğunda şunları içermelidir:
+Where possible, error metadata must include the following information.
 
 ```text
 Error code
@@ -799,16 +827,14 @@ Actual value
 Context
 ```
 
-Malformed data nedeniyle undefined behavior oluşmamalıdır.
+Malformed data must never cause undefined behavior.
 
-Parser hataları, recoverable database hataları ve fatal corruption hataları ayrılmalıdır.
+Distinguish parser errors, recoverable database errors, and fatal corruption errors.
 
 ---
 
-
-# 62. Compatibility ve versioning
-
-Aşağıdaki version kategorilerini ayrı tut:
+# 62. Compatibility and versioning
+Keep these version categories separate.
 
 ```text
 Specification version
@@ -820,34 +846,32 @@ Runtime version
 Database format version
 ```
 
-Yeni optional özellik eski reader tarafından güvenli biçimde atlanabilmelidir.
+An older reader must be able to skip a new optional feature safely.
 
-Unknown required feature durumunda reader işlemi reddetmelidir.
+A reader must reject an operation that requires an unknown feature.
 
-Yeni Type ID bilinmiyorsa davranış specification tarafından tanımlanmalıdır.
+The specification must define the behavior for an unrecognized new Type ID.
 
-Gerektiğinde bilinmeyen VALUE opaque bytes olarak korunabilir; ancak uygulamanın bunu doğru şekilde yorumladığı iddia edilmemelidir.
+An unknown VALUE may be preserved as opaque bytes when necessary. An application that does so must not claim to understand its contents.
 
-Converter bilinmeyen alanları sessizce silmemelidir.
+The converter must never silently discard unknown fields.
 
-Registry extension'lar açık framing ve length bilgisi taşımalıdır.
+Registry extensions must carry explicit framing and length information.
 
-Reserved ID'ler amaç dışı kullanılmamalıdır.
+Use reserved IDs only for their designated purposes.
 
 ---
 
+# 64. Test strategy
+Testing DDM requires more than a handful of happy-path unit tests.
 
-# 64. Test stratejisi
-
-DDM için yalnızca birkaç happy-path unit test hazırlamak yeterli değildir.
-
-Aşağıdaki test kategorileri zorunludur.
+The following test categories are mandatory.
 
 ## 64.1. Golden binary vectors
 
-Her desteklenen profil ve encoding için sabit binary örnekler oluştur.
+Create fixed binary examples for every supported profile and encoding.
 
-Testler:
+The tests must perform the following checks.
 
 ```text
 Decode known bytes -> expected logical data
@@ -855,13 +879,11 @@ Encode logical data -> expected canonical bytes
 Decode encoded data -> original logical data
 ```
 
-şeklinde çalışmalıdır.
-
-Her hex örneğinin offset, count ve LENGTH değerleri programatik olarak doğrulanmalıdır.
+Programmatically verify the offsets, counts, and LENGTH values in every hex example.
 
 ## 64.2. Integer boundary tests
 
-Aşağıdaki sınırları test et:
+Test these boundaries.
 
 ```text
 127 -> 128
@@ -873,7 +895,7 @@ Maximum native unsigned value -> larger value
 -128 -> -129
 ```
 
-Ayrıca 9, 17, 33, 100 ve daha fazla byte gerektiren arbitrary-precision integer'ları test et.
+Also test arbitrary-precision integers requiring 9, 17, 33, 100, and more than 100 bytes.
 
 ## 64.3. STRING tests
 
@@ -931,9 +953,9 @@ Deleted object
 
 ## 64.7. Fuzzing
 
-Header, registry, descriptor, TYPE, LENGTH, OFFSET ve COUNT alanlarını rastgele mutate et.
+Randomly mutate header, registry, descriptor, TYPE, LENGTH, OFFSET, and COUNT fields.
 
-Malformed input altında:
+For malformed input, test for the following outcomes.
 
 ```text
 No crash
@@ -942,13 +964,11 @@ No unchecked allocation
 No out-of-bounds access
 ```
 
-hedeflenmelidir.
-
 ## 64.8. Database crash tests
 
-Her kritik yazma aşamasında database process'ini kes.
+Interrupt the database process at every critical write stage.
 
-Örnek:
+Examples
 
 ```text
 After WAL append
@@ -962,7 +982,7 @@ During compaction
 During catalog update
 ```
 
-Recovery sonrası committed transaction'ların durability'si ve incomplete transaction'ların uygun rollback/visibility davranışı doğrulanmalıdır.
+After recovery, verify that committed transactions remain durable and that rollback and visibility behave correctly for incomplete transactions.
 
 ## 64.9. Concurrency tests
 
@@ -979,10 +999,8 @@ Vacuum during active snapshot
 
 ---
 
-
-# 70. Nihai teslim beklentisi
-
-Projenin sonucunda aşağıdaki çıktılar hazırlanmalıdır:
+# 70. Final deliverables
+The project must produce the following deliverables.
 
 ```text
 Complete DDM Specification
@@ -1044,7 +1062,7 @@ Benchmarks
 Build and Release Infrastructure
 ```
 
-Teslim raporu her bileşenin gerçek durumunu göstermelidir:
+The delivery report must state the actual status of each component.
 
 ```text
 Implemented
@@ -1055,6 +1073,6 @@ Extension point
 Not implemented
 ```
 
-Eksik bir bileşeni tamamlanmış gibi gösterme.
+Never report an incomplete component as complete.
 
 ---
