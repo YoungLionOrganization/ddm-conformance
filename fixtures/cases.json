@@ -1,0 +1,531 @@
+{"manifest_version": 1,
+ "spec_revision": "741201b4b2b0d17d37f938e7b98ee978e0460f3ba8602b3f6e898c969701f436",
+ "vectors": [
+  {"source": "standard-field.md", "block": 1, "sha256": "d54a8ea1de85d91fef4804d33976f8bd24c282dc85f999c29ead806919eafce7", "profile": "StandardDDM", "version": "1.0", "layout": "field root", "authority": "BOOTSTRAP-DRAFT.md#bootstrap-and-standardddm-field-root-candidate", "review": "candidate",
+   "cases": [
+    {"id": "STD-FIELD-001",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM field root\n"},
+      {"command": ["analyze", "$input"], "exit": 0, "stdout": "Version: 1.0\nProfile: StandardDDM\nRoot: field\nFile bytes: 61\nHeader bytes: 42\nBody bytes: 19\nRoot entries: 3\nMetadata widths (ID/TYPE/LENGTH/REF/OFFSET): 1/1/2/1/2\n"},
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "STRING 3 bytes 41 6c 69\n"},
+      {"command": ["field", "$input", "2"], "exit": 0, "stdout": "UINT 1 bytes 14\n"},
+      {"command": ["field", "$input", "3"], "exit": 0, "stdout": "STRING 4 bytes 72 65 61 64\n"},
+      {"command": ["field", "$input", "4"], "exit": 3, "stderr": "Missing field 4\n"}
+     ]},
+    {"id": "STD-FIELD-001-TRUNCATED", "mutations": [{"offset": 60, "before": "64", "after": ""}],
+     "assertions": [
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "STRING 3 bytes 41 6c 69\n"},
+      {"command": ["validate", "$input"], "exit": 1, "stderr": "truncated_input at byte 57 in field 3\n"}
+     ]},
+    {"id": "STD-FIELD-001-UTF8", "mutations": [{"offset": 60, "before": "64", "after": "ff"}],
+     "assertions": [
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "STRING 3 bytes 41 6c 69\n"},
+      {"command": ["validate", "$input"], "exit": 1, "stderr": "invalid_utf8 at byte 60 in field 3\n"}
+     ]},
+    {"id": "STD-FIELD-001-TRAILING", "mutations": [{"offset": 61, "before": "", "after": "00"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "stderr": "invalid_structure at byte 61\n"}
+     ]},
+    {"id": "STD-FIELD-001-CONVERT",
+     "assertions": [
+      {"command": ["convert", "$input", "$output"], "exit": 0, "stdout": "Wrote DDM 1.1 document\n", "output_mutations": [{"offset": 5, "before": "00", "after": "01"}]},
+      {"command": ["validate", "$output"], "exit": 0, "stdout": "Valid StandardDDM field root\n"},
+      {"command": ["field", "$output", "2"], "exit": 0, "stdout": "UINT 1 bytes 14\n"}
+     ]}
+   ]},
+  {"source": "standard-list.md", "block": 1, "sha256": "9c404f253a84765bdaf4e919f4e7b88603834c09d81305cc59e417e3fed5ffca", "profile": "StandardDDM", "version": "1.0", "layout": "heterogeneous list", "authority": "BOOTSTRAP-DRAFT.md#standardddm-list-root-candidate", "review": "candidate",
+   "cases": [
+    {"id": "STD-HET-001",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM list root\n"},
+      {"command": ["element", "$input", "0"], "exit": 0, "stdout": "UINT 1 bytes 01\n"},
+      {"command": ["element", "$input", "1"], "exit": 0, "stdout": "STRING 1 bytes 41\n"},
+      {"command": ["element", "$input", "2"], "exit": 3, "stderr": "Missing element 2\n"}
+     ]},
+    {"id": "STD-HET-001-TRUNCATED", "mutations": [{"offset": 28, "before": "41", "after": ""}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}
+     ]}
+   ]},
+  {"source": "standard-list.md", "block": 2, "sha256": "f60cad263331ff4931fe3eeb0406cbabe8a423e089c74d26d79600bff512a09d", "profile": "StandardDDM", "version": "1.0", "layout": "variable-width list", "authority": "BOOTSTRAP-DRAFT.md#standardddm-list-root-candidate", "review": "candidate",
+   "cases": [
+    {"id": "STD-VAR-001",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM list root\n"},
+      {"command": ["element", "$input", "0"], "exit": 0, "stdout": "UINT 1 bytes ff\n"},
+      {"command": ["element", "$input", "1"], "exit": 0, "stdout": "UINT 2 bytes 00 01\n"},
+      {"command": ["element", "$input", "2"], "exit": 3, "stderr": "Missing element 2\n"}
+     ]},
+    {"id": "STD-VAR-001-TRUNCATED", "mutations": [{"offset": 28, "before": "01", "after": ""}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}
+     ]}
+   ]},
+  {"source": "standard-list.md", "block": 3, "sha256": "2abf7beab9c45f01fb3307a9f15324f0a3a9c7092cb197d0488d9ff7db9164d5", "profile": "StandardDDM", "version": "1.0", "layout": "fixed-width list", "authority": "BOOTSTRAP-DRAFT.md#standardddm-list-root-candidate", "review": "candidate",
+   "cases": [
+    {"id": "STD-FIX-001",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM list root\n"},
+      {"command": ["element", "$input", "0"], "exit": 0, "stdout": "UINT 3 bytes ff 00 00\n"},
+      {"command": ["element", "$input", "1"], "exit": 0, "stdout": "UINT 3 bytes 00 00 01\n"},
+      {"command": ["element", "$input", "2"], "exit": 3, "stderr": "Missing element 2\n"}
+     ]},
+    {"id": "STD-FIX-001-TRUNCATED", "mutations": [{"offset": 29, "before": "01", "after": ""}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}
+     ]}
+   ]},
+  {"source": "feature-envelopes.md", "block": 1, "sha256": "a0fde668ee3829ea3460daf3097eced4acffcf9a4b8876c3a2dc0a1e3fd8fff9", "profile": "StandardDDM", "version": "1.1", "layout": "feature envelope", "authority": "FORMAT-1.1.md#bootstrap-and-feature-envelopes", "review": "candidate",
+   "cases": [
+    {"id": "STD-FEATURE-OPTIONAL",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM field root\n"},
+      {"command": ["analyze", "$input"], "exit": 0, "stdout": "Version: 1.1\nProfile: StandardDDM\nRoot: field\nFile bytes: 27\nHeader bytes: 26\nBody bytes: 1\nRoot entries: 0\nMetadata widths (ID/TYPE/LENGTH/REF/OFFSET): 1/1/1/1/1\n"}
+     ]},
+    {"id": "STD-FEATURE-REQUIRED", "mutations": [{"offset": 19, "before": "00", "after": "01"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "stderr": "unsupported_feature at byte 17\n"}
+     ]},
+    {"id": "STD-FEATURE-BOUNDARY", "mutations": [{"offset": 20, "before": "02", "after": "03"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "stderr": "truncated_input at byte 24\n"}
+     ]},
+    {"id": "STD-FEATURE-LEGACY", "mutations": [{"offset": 5, "before": "01", "after": "00"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}
+     ]},
+    {"id": "STD-FEATURE-VERSION", "mutations": [{"offset": 5, "before": "01", "after": "02"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "unsupported_feature"}
+     ]}
+   ]},
+  {"source": "nested-values.md", "block": 1, "sha256": "6be5dfe6225d492428a4c74dbef48cbea5b71de4d3e0a5968e4920c987b45a78", "profile": "StandardDDM", "version": "1.1", "layout": "nested list and tuple", "authority": "FORMAT-1.1.md#nested-standardddm-values", "review": "candidate",
+   "cases": [
+    {"id": "STD-NEST-LIST-TUPLE",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM field root\n"},
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "LIST 10 bytes 02 03 01 2a 14 04 01 05 01 41\n"}
+     ]},
+    {"id": "STD-NEST-TUPLE-BOUNDARY", "mutations": [{"offset": 32, "before": "01", "after": "02"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "stderr": "truncated_input at byte 33 in field 1\n"}
+     ]}
+   ]},
+  {"source": "nested-values.md", "block": 2, "sha256": "ee48a84c1d2b9cb88dc81d5e78412b99dc56a4b17a1ac8187f6ffc92d0d3f1fc", "profile": "StandardDDM", "version": "1.1", "layout": "nested record and union", "authority": "FORMAT-1.1.md#nested-standardddm-values", "review": "candidate",
+   "cases": [
+    {"id": "STD-NEST-RECORD-UNION",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM field root\n"},
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "RECORD 4 bytes 01 02 01 09\n"},
+      {"command": ["field", "$input", "3"], "exit": 0, "stdout": "UNION 3 bytes 01 01 01\n"},
+      {"command": ["field", "$input", "2"], "exit": 3, "stderr": "Missing field 2\n"}
+     ]},
+    {"id": "STD-NEST-RECORD-FIELD-ID", "mutations": [{"offset": 33, "before": "02", "after": "09"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}
+     ]}
+   ]},
+  {"source": "map-set.md", "block": 1, "sha256": "c699ced561cff57a2f99f4d775f4e466377aee15b83692989c8300589a25390e", "profile": "StandardDDM", "version": "1.1", "layout": "map and set", "authority": "FORMAT-1.1.md#map-and-set-with-scalar-identities", "review": "candidate",
+   "cases": [
+    {"id": "STD-MAP-SET",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM field root\n"},
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "MAP 7 bytes 01 03 01 01 05 01 41\n"},
+      {"command": ["field", "$input", "2"], "exit": 0, "stdout": "SET 8 bytes 02 03 01 01 03 02 00 01\n"}
+     ]},
+    {"id": "STD-SET-DUPLICATE", "mutations": [{"offset": 43, "before": "00 01", "after": "01 00"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}
+     ]}
+   ]},
+  {"source": "scalar-values.md", "block": 1, "sha256": "53fd9b525a44055848d089f8381bd5516f77d1c7024570b8f9e87f026b75342e", "profile": "StandardDDM", "version": "1.1", "layout": "scalar fields", "authority": "FORMAT-1.1.md#additional-scalar-values", "review": "candidate",
+   "cases": [
+    {"id": "STD-SCALARS",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM field root\n"},
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "FLOAT 4 bytes 00 00 80 3f\n"},
+      {"command": ["field", "$input", "2"], "exit": 0, "stdout": "DECIMAL 5 bytes 02 39 30 01 fd\n"},
+      {"command": ["field", "$input", "3"], "exit": 0, "stdout": "TIMESTAMP 1 bytes ff\n"},
+      {"command": ["field", "$input", "4"], "exit": 0, "stdout": "DURATION 1 bytes 01\n"}
+     ]},
+    {"id": "STD-SCALARS-EMPTY-EXPONENT", "mutations": [{"offset": 45, "before": "01", "after": "00"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}
+     ]},
+    {"id": "STD-SCALARS-FLOAT-WIDTH", "mutations": [{"offset": 35, "before": "04", "after": "03"}],
+     "assertions": [
+      {"command": ["field", "$input", "1"], "exit": 1, "error_code": "invalid_structure"}
+     ]}
+   ]},
+  {"source": "dynamic-field.md", "block": 1, "sha256": "9d2bfb4aa42485a3d18ab1d2c98045219569a641dd671701300b3401658b24f3", "profile": "StandardDDM", "version": "1.1", "layout": "dynamic and opaque fields", "authority": "FORMAT-1.1.md#dynamic-and-opaque-fields", "review": "candidate",
+   "cases": [
+    {"id": "STD-DYNAMIC-OPAQUE",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM field root\n"},
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "UINT 1 bytes 2a\n"},
+      {"command": ["field", "$input", "2"], "exit": 0, "stdout": "OPAQUE 2 bytes aa bb\n"}
+     ]},
+    {"id": "STD-DYNAMIC-RECURSIVE", "mutations": [{"offset": 28, "before": "03", "after": "1b"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "unsupported_feature"}
+     ]}
+   ]},
+  {"source": "profile-records.md", "block": 1, "sha256": "44f949af3f0a327421ff8c9a17af1f1970fdc444d6135de272cae718e3dc8acd", "profile": "SchemaDDM", "version": "1.0", "layout": "fixed and inline record", "authority": "BOOTSTRAP-DRAFT.md#schema-directed-record-sequences", "review": "candidate",
+   "cases": [
+    {"id": "SCH-INLINE-FRAMING",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid SchemaDDM list root\n"},
+      {"command": ["analyze", "$input"], "exit": 0, "stdout": "Version: 1.0\nProfile: SchemaDDM\nRoot: list\nFile bytes: 42\nHeader bytes: 18\nBody bytes: 24\nRoot entries: 1\nMetadata widths (ID/TYPE/LENGTH/REF/OFFSET): 1/1/2/1/2\n"}
+     ]},
+    {"id": "SCH-INLINE-RECORD-BOUNDARY", "mutations": [{"offset": 39, "before": "01", "after": "02"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}
+     ]}
+   ]},
+  {"source": "profile-records.md", "block": 2, "sha256": "ecfba9ef1fb4c069894a823cab514935d34d53bb1c76209dcdb10a50de21df8e", "profile": "PackedDDM", "version": "1.0", "layout": "fixed record array", "authority": "BOOTSTRAP-DRAFT.md#schema-directed-record-sequences", "review": "candidate",
+   "cases": [
+    {"id": "PCK-RECORD-FRAMING",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid PackedDDM list root\n"},
+      {"command": ["analyze", "$input"], "exit": 0, "stdout": "Version: 1.0\nProfile: PackedDDM\nRoot: list\nFile bytes: 42\nHeader bytes: 18\nBody bytes: 24\nRoot entries: 2\nMetadata widths (ID/TYPE/LENGTH/REF/OFFSET): 1/1/2/1/2\n"}
+     ]},
+    {"id": "PCK-RECORD-TRUNCATED", "mutations": [{"offset": 41, "before": "01", "after": ""}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}
+     ]}
+   ]},
+  {"source": "schema-defaults.md", "block": 1, "sha256": "7ae5e40e36803479160e73acdad8c0bbf4ecd02d4bb8c30a5c179dbe6eb2553e", "profile": "SchemaDDM", "version": "1.1", "layout": "nullable optional with defaults", "authority": "FORMAT-1.1.md#schemaddm-defaults", "review": "candidate",
+   "cases": [
+    {"id": "SCH-DEFAULTS-FRAMING",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid SchemaDDM list root\n"},
+      {"command": ["analyze", "$input"], "exit": 0, "stdout": "Version: 1.1\nProfile: SchemaDDM\nRoot: list\nFile bytes: 42\nHeader bytes: 18\nBody bytes: 24\nRoot entries: 2\nMetadata widths (ID/TYPE/LENGTH/REF/OFFSET): 1/1/2/1/2\n"}
+     ]},
+    {"id": "SCH-DEFAULTS-REQUIRED", "mutations": [{"offset": 30, "before": "07", "after": "06"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}
+     ]}
+   ]},
+  {"source": "schema-offset-tail.md", "block": 1, "sha256": "ecd5af8b16c8d44fc3c44b2f61fc421f7b32a98ec4a42b38661cb82ba0a9f859", "profile": "SchemaDDM", "version": "1.1", "layout": "fixed prefix and offset tail", "authority": "FORMAT-1.1.md#schemaddm-fixed-prefix-and-offset-indexed-tail", "review": "candidate",
+   "cases": [
+    {"id": "SCH-OFFSET-TAIL-FRAMING",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid SchemaDDM list root\n"},
+      {"command": ["analyze", "$input"], "exit": 0, "stdout": "Version: 1.1\nProfile: SchemaDDM\nRoot: list\nFile bytes: 52\nHeader bytes: 18\nBody bytes: 34\nRoot entries: 1\nMetadata widths (ID/TYPE/LENGTH/REF/OFFSET): 1/1/2/1/2\n"}
+     ]},
+    {"id": "SCH-OFFSET-TAIL-OUTSIDE", "mutations": [{"offset": 47, "before": "03", "after": "04"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}
+     ]}
+   ]},
+  {"source": "schema-capacity.md", "block": 1, "sha256": "464c91be9f7d12d46ebcb96e2f31b0790e17133bd564e11a84bfa86e281d4125", "profile": "SchemaDDM", "version": "1.1", "layout": "capacity slot with overflow", "authority": "FORMAT-1.1.md#schemaddm-capacity-slots-with-overflow-storage", "review": "candidate",
+   "cases": [
+    {"id": "SCH-CAPACITY-FRAMING",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid SchemaDDM list root\n"},
+      {"command": ["analyze", "$input"], "exit": 0, "stdout": "Version: 1.1\nProfile: SchemaDDM\nRoot: list\nFile bytes: 35\nHeader bytes: 17\nBody bytes: 18\nRoot entries: 1\nMetadata widths (ID/TYPE/LENGTH/REF/OFFSET): 1/1/1/1/1\n"}
+     ]},
+    {"id": "SCH-CAPACITY-OVERFLOW-GAP", "mutations": [{"offset": 29, "before": "00", "after": "01"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}
+     ]},
+    {"id": "SCH-CAPACITY-PADDING", "mutations": [{"offset": 30, "before": "00", "after": "01"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}
+     ]}
+   ]},
+  {"source": "packed-rle.md", "block": 1, "sha256": "1b2747f4cf67ca883afec96f6b53d7ed0901432e94557a4e8cb7eb4fd62c9ce8", "profile": "PackedDDM", "version": "1.1", "layout": "run length", "authority": "FORMAT-1.1.md#packedddm-run-length-encoded-sequence", "review": "candidate",
+   "cases": [
+    {"id": "PCK-RLE",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid PackedDDM list root\n"},
+      {"command": ["element", "$input", "0"], "exit": 0, "stdout": "UINT 1 bytes 2a\n"},
+      {"command": ["element", "$input", "1"], "exit": 0, "stdout": "UINT 1 bytes 2a\n"},
+      {"command": ["element", "$input", "2"], "exit": 0, "stdout": "UINT 1 bytes 2a\n"},
+      {"command": ["element", "$input", "3"], "exit": 0, "stdout": "UINT 2 bytes 00 01\n"},
+      {"command": ["element", "$input", "4"], "exit": 0, "stdout": "UINT 2 bytes 00 01\n"}
+     ]},
+    {"id": "PCK-RLE-ZERO", "mutations": [{"offset": 24, "before": "03", "after": "00"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}
+     ]},
+    {"id": "PCK-RLE-COUNT", "mutations": [{"offset": 29, "before": "02", "after": "03"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}
+     ]},
+    {"id": "PCK-RLE-TRUNCATED", "mutations": [{"offset": 34, "before": "01", "after": ""}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}
+     ]}
+   ]},
+  {"source": "packed-bits.md", "block": 1, "sha256": "0906a51a74619bcfa7c3f5ecb9715f6258c9f49ded75214191537dfbf940f049", "profile": "PackedDDM", "version": "1.1", "layout": "bit packed uint", "authority": "FORMAT-1.1.md#packedddm-bit-packed-uint-sequence", "review": "candidate",
+   "cases": [
+    {"id": "PCK-BITS",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid PackedDDM list root\n"},
+      {"command": ["element", "$input", "0"], "exit": 0, "stdout": "UINT 1 bytes 01\n"},
+      {"command": ["element", "$input", "1"], "exit": 0, "stdout": "UINT 1 bytes 02\n"},
+      {"command": ["element", "$input", "2"], "exit": 0, "stdout": "UINT 1 bytes 07\n"},
+      {"command": ["element", "$input", "3"], "exit": 0, "stdout": "UINT 1 bytes 04\n"}
+     ]},
+    {"id": "PCK-BITS-PADDING", "mutations": [{"offset": 24, "before": "09", "after": "89"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}
+     ]},
+    {"id": "PCK-BITS-TRUNCATED", "mutations": [{"offset": 24, "before": "09", "after": ""}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}
+     ]}
+   ]},
+  {"source": "packed-dictionary.md", "block": 1, "sha256": "c8c9c373304c6a790a9e82188274d29565be3bc68b00a2a5ffa051d21f6f01af", "profile": "PackedDDM", "version": "1.1", "layout": "dictionary", "authority": "FORMAT-1.1.md#packedddm-dictionary-sequence", "review": "candidate",
+   "cases": [
+    {"id": "PCK-DICTIONARY",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid PackedDDM list root\n"},
+      {"command": ["element", "$input", "0"], "exit": 0, "stdout": "STRING 2 bytes 42 43\n"},
+      {"command": ["element", "$input", "1"], "exit": 0, "stdout": "STRING 1 bytes 41\n"},
+      {"command": ["element", "$input", "2"], "exit": 0, "stdout": "STRING 2 bytes 42 43\n"}
+     ]},
+    {"id": "PCK-DICTIONARY-INDEX", "mutations": [{"offset": 33, "before": "01", "after": "02"}],
+     "assertions": [
+      {"command": ["element", "$input", "0"], "exit": 0, "stdout": "STRING 2 bytes 42 43\n"},
+      {"command": ["validate", "$input"], "exit": 1, "stderr": "invalid_structure at byte 33\n"}
+     ]},
+    {"id": "PCK-DICTIONARY-REPACK",
+     "assertions": [
+      {"command": ["repack", "$input", "$output", "standard", "offsets"], "exit": 0, "stdout": "Wrote repacked DDM 1.1 sequence\n"},
+      {"command": ["validate", "$output"], "exit": 0, "stdout": "Valid StandardDDM list root\n"},
+      {"command": ["element", "$output", "0"], "exit": 0, "stdout": "STRING 2 bytes 42 43\n"},
+      {"command": ["element", "$output", "1"], "exit": 0, "stdout": "STRING 1 bytes 41\n"},
+      {"command": ["element", "$output", "2"], "exit": 0, "stdout": "STRING 2 bytes 42 43\n"}
+     ]}
+   ]},
+  {"source": "blob-chunks.md", "block": 1, "sha256": "bafc655724de865747ddc4a741e23385bb31d83f4d0b96ed08ac1200fa8d2968", "profile": "BlobDDM", "version": "1.1", "layout": "raw chunks", "authority": "FORMAT-1.1.md#chunked-blobddm", "review": "candidate",
+   "cases": [
+    {"id": "BLOB-RAW",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid BlobDDM list root\n"},
+      {"command": ["element", "$input", "0"], "exit": 0, "stdout": "BYTES 9 bytes 31 32 33 34 35 36 37 38 39\n"},
+      {"command": ["element", "$input", "1"], "exit": 0, "stdout": "BYTES 9 bytes 31 32 33 34 35 36 37 38 39\n"}
+     ]},
+    {"id": "BLOB-RAW-CHECKSUM", "mutations": [{"offset": 50, "before": "39", "after": "38"}],
+     "assertions": [
+      {"command": ["element", "$input", "0"], "exit": 0, "stdout": "BYTES 9 bytes 31 32 33 34 35 36 37 38 39\n"},
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "integrity_failure"}
+     ]}
+   ]},
+  {"source": "blob-chunks.md", "block": 2, "sha256": "c2a40fd69379734eb3f80725391caac54d19f065e10e4f029fa7b81678bbcd68", "profile": "BlobDDM", "version": "1.1", "layout": "zstd chunks", "authority": "FORMAT-1.1.md#chunked-blobddm", "review": "candidate",
+   "cases": [
+    {"id": "BLOB-ZSTD-FRAMING",
+     "assertions": [
+      {"command": ["analyze", "$input"], "exit": 0, "stdout": "Version: 1.1\nProfile: BlobDDM\nRoot: list\nFile bytes: 44\nHeader bytes: 17\nBody bytes: 27\nRoot entries: 1\nMetadata widths (ID/TYPE/LENGTH/REF/OFFSET): 1/1/1/1/1\n"}
+     ]},
+    {"id": "BLOB-ZSTD-DECODE",
+     "assertions": [
+      {"command": ["element", "$input", "0"], "exit": 0, "stdout": "BYTES 9 bytes 31 32 33 34 35 36 37 38 39\n", "when": {"zstd": true}},
+      {"command": ["element", "$input", "0"], "exit": 1, "stderr": "provider_unavailable at byte 26\n", "when": {"zstd": false}}
+     ]},
+    {"id": "BLOB-ZSTD-CHECKSUM", "mutations": [{"offset": 43, "before": "39", "after": "38"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "integrity_failure"}
+     ]}
+   ]},
+  {"source": "container-encrypted.md", "block": 1, "sha256": "3e7cb67aea6030ae339d3d29d8b4578ad0963c38757d99581901baf13dcf329a", "profile": "ContainerDDM", "version": "1.1", "layout": "AES-256-GCM section", "authority": "FORMAT-1.1.md#authenticated-containerddm-sections", "review": "candidate",
+   "cases": [
+    {"id": "CNT-AES-DIRECTORY",
+     "assertions": [
+      {"command": ["analyze", "$input"], "exit": 0, "stdout": "Version: 1.1\nProfile: ContainerDDM\nRoot: section\nFile bytes: 77\nHeader bytes: 17\nBody bytes: 60\nRoot entries: 1\nMetadata widths (ID/TYPE/LENGTH/REF/OFFSET): 1/1/1/1/1\n"}
+     ]},
+    {"id": "CNT-AES-ACCESS-DENIED",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "stderr": "key_unavailable at byte 23\n", "when": {"openssl": true}},
+      {"command": ["validate", "$input"], "exit": 1, "stderr": "provider_unavailable at byte 23\n", "when": {"openssl": false}}
+     ]}
+   ]},
+  {"source": "snapshot-delta.md", "block": 1, "sha256": "ff709bf94a89532f5b3e2542379d2ac37255c2285c11e98896ed9c8c648f3fd4", "profile": "StandardDDM", "version": "1.0", "layout": "snapshot base field root", "authority": "BOOTSTRAP-DRAFT.md#bootstrap-and-standardddm-field-root-candidate", "review": "candidate",
+   "cases": [
+    {"id": "STD-SNAPSHOT-BASE",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM field root\n"},
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "UINT 1 bytes 14\n"}
+     ]}
+   ]},
+  {"source": "snapshot-delta.md", "block": 2, "sha256": "1355deb6e497dc549c858176968b4355d1d1a0695a6c14740485297f4aad0c68", "profile": "DeltaDDM", "version": "1.1", "layout": "persistent edit", "authority": "FORMAT-1.1.md#persistent-snapshot-deltas", "review": "candidate",
+   "cases": [
+    {"id": "DELTA-EDIT-FRAMING",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid DeltaDDM list root\n"},
+      {"command": ["analyze", "$input"], "exit": 0, "stdout": "Version: 1.1\nProfile: DeltaDDM\nRoot: list\nFile bytes: 89\nHeader bytes: 17\nBody bytes: 72\nRoot entries: 1\nMetadata widths (ID/TYPE/LENGTH/REF/OFFSET): 1/1/1/1/1\n"}
+     ]},
+    {"id": "DELTA-EDIT-REMOVAL", "mutations": [{"offset": 86, "before": "01", "after": "02"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}
+     ]}
+   ]},
+  {"source": "complete-layouts.md", "block": 1, "sha256": "b63c1ad96f1e2e035fc4736c8dd63eb169eff9f6d41d815ab247157cb9b2011b", "profile": "StandardDDM", "version": "1.0", "layout": "offset indexed nullable list", "authority": "BOOTSTRAP-DRAFT.md#offset-indexed-standardddm-lists", "review": "candidate",
+   "cases": [
+    {"id": "STD-OFFSETS",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM list root\n"},
+      {"command": ["element", "$input", "0"], "exit": 0, "stdout": "STRING 0 bytes\n"},
+      {"command": ["element", "$input", "1"], "exit": 0, "stdout": "NULL 0 bytes\n"},
+      {"command": ["element", "$input", "2"], "exit": 0, "stdout": "STRING 2 bytes c3 a9\n"},
+      {"command": ["element", "$input", "3"], "exit": 0, "stdout": "STRING 2 bytes 58 59\n"},
+      {"command": ["element", "$input", "4"], "exit": 3, "stderr": "Missing element 4\n"}
+     ]},
+    {"id": "STD-OFFSETS-DECREASING", "mutations": [{"offset": 25, "before": "02", "after": "05"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}
+     ]}
+   ]},
+  {"source": "complete-layouts.md", "block": 2, "sha256": "fcfa2379d3b8c342d64567c953a9c7cd3fd13fdcbf19b47373b135aae20e48e5", "profile": "StandardDDM", "version": "1.1", "layout": "mixed root", "authority": "FORMAT-1.1.md#standardddm-mixed-root", "review": "candidate",
+   "cases": [
+    {"id": "STD-MIXED",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM mixed root\n"},
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "UINT 1 bytes 14\n"},
+      {"command": ["element", "$input", "0"], "exit": 0, "stdout": "BOOL 1 bytes 01\n"}
+     ]},
+    {"id": "STD-MIXED-OVERLAP", "mutations": [{"offset": 22, "before": "19", "after": "1a"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}
+     ]}
+   ]},
+  {"source": "complete-layouts.md", "block": 3, "sha256": "e05d9dbab007e2878b1adc914e44190db5a2c5505e15235ccafdfd79db8942c6", "profile": "PackedDDM", "version": "1.0", "layout": "variable-width list", "authority": "BOOTSTRAP-DRAFT.md#packedddm-scalar-sequence-candidate", "review": "candidate",
+   "cases": [
+    {"id": "PCK-VAR",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid PackedDDM list root\n"},
+      {"command": ["element", "$input", "0"], "exit": 0, "stdout": "UINT 1 bytes ff\n"},
+      {"command": ["element", "$input", "1"], "exit": 0, "stdout": "UINT 2 bytes 00 01\n"},
+      {"command": ["element", "$input", "2"], "exit": 0, "stdout": "UINT 3 bytes 00 00 01\n"}
+     ]},
+    {"id": "PCK-VAR-TRUNCATED", "mutations": [{"offset": 25, "before": "03", "after": "04"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}
+     ]}
+   ]},
+  {"source": "complete-layouts.md", "block": 4, "sha256": "e3075105534d3eb0bd35c24a96c8283fc9e9960fcca14c3075461083ee50b4a3", "profile": "PackedDDM", "version": "1.0", "layout": "fixed-width list", "authority": "BOOTSTRAP-DRAFT.md#packedddm-scalar-sequence-candidate", "review": "candidate",
+   "cases": [
+    {"id": "PCK-FIX",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid PackedDDM list root\n"},
+      {"command": ["element", "$input", "0"], "exit": 0, "stdout": "UINT 3 bytes 0a 00 00\n"},
+      {"command": ["element", "$input", "1"], "exit": 0, "stdout": "UINT 3 bytes 14 00 00\n"},
+      {"command": ["element", "$input", "2"], "exit": 0, "stdout": "UINT 3 bytes 00 01 00\n"},
+      {"command": ["element", "$input", "3"], "exit": 0, "stdout": "UINT 3 bytes 00 00 01\n"}
+     ]},
+    {"id": "PCK-FIX-TRUNCATED", "mutations": [{"offset": 32, "before": "01", "after": ""}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}
+     ]}
+   ]},
+  {"source": "complete-layouts.md", "block": 5, "sha256": "6fa064ae8efa7ba6b51a47280d8c4c7716e3fd981dd59898677d96593b55ed73", "profile": "PackedDDM", "version": "1.0", "layout": "block adaptive list", "authority": "BOOTSTRAP-DRAFT.md#packedddm-scalar-sequence-candidate", "review": "candidate",
+   "cases": [
+    {"id": "PCK-ADAPT",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid PackedDDM list root\n"},
+      {"command": ["element", "$input", "0"], "exit": 0, "stdout": "UINT 1 bytes 0a\n"},
+      {"command": ["element", "$input", "1"], "exit": 0, "stdout": "UINT 1 bytes 14\n"},
+      {"command": ["element", "$input", "2"], "exit": 0, "stdout": "UINT 2 bytes 00 01\n"},
+      {"command": ["element", "$input", "3"], "exit": 0, "stdout": "UINT 3 bytes 00 00 01\n"}
+     ]},
+    {"id": "PCK-ADAPT-TRUNCATED", "mutations": [{"offset": 33, "before": "01", "after": ""}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}
+     ]}
+   ]},
+  {"source": "complete-layouts.md", "block": 6, "sha256": "9d5c6d0b7f148e615876be3c185d87dde784214e832fcc9bc0ca8f9ab3473381", "profile": "SchemaDDM", "version": "1.0", "layout": "fixed record sequence", "authority": "BOOTSTRAP-DRAFT.md#schema-directed-record-sequences", "review": "candidate",
+   "cases": [
+    {"id": "SCH-FIXED-FRAMING",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid SchemaDDM list root\n"},
+      {"command": ["analyze", "$input"], "exit": 0, "stdout": "Version: 1.0\nProfile: SchemaDDM\nRoot: list\nFile bytes: 36\nHeader bytes: 17\nBody bytes: 19\nRoot entries: 2\nMetadata widths (ID/TYPE/LENGTH/REF/OFFSET): 1/1/1/1/1\n"}
+     ]},
+    {"id": "SCH-FIXED-TRUNCATED", "mutations": [{"offset": 35, "before": "01", "after": ""}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}
+     ]}
+   ]},
+  {"source": "complete-layouts.md", "block": 7, "sha256": "77fed0ebb80749a1910dba47d1ab33029160b02bd3587f4ab158940e776dd675", "profile": "SchemaDDM", "version": "1.0", "layout": "optional and nullable fields", "authority": "BOOTSTRAP-DRAFT.md#nullable-and-optional-schemaddm-records", "review": "candidate",
+   "cases": [
+    {"id": "SCH-NULLABLE-FRAMING",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid SchemaDDM list root\n"},
+      {"command": ["analyze", "$input"], "exit": 0, "stdout": "Version: 1.0\nProfile: SchemaDDM\nRoot: list\nFile bytes: 39\nHeader bytes: 17\nBody bytes: 22\nRoot entries: 2\nMetadata widths (ID/TYPE/LENGTH/REF/OFFSET): 1/1/1/1/1\n"}
+     ]},
+    {"id": "SCH-NULLABLE-TRUNCATED", "mutations": [{"offset": 36, "before": "01", "after": ""}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}
+     ]}
+   ]},
+  {"source": "complete-layouts.md", "block": 8, "sha256": "f2826aaa1d5fdf0535a00d3c7193603272179b1b693833f5efd15e022b387e6c", "profile": "ContainerDDM", "version": "1.0", "layout": "mixed profile directory", "authority": "BOOTSTRAP-DRAFT.md#mixed-profile-containerddm-candidate", "review": "candidate",
+   "cases": [
+    {"id": "CNT-MIXED",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid ContainerDDM section root\n"},
+      {"command": ["analyze", "$input"], "exit": 0, "stdout": "Version: 1.0\nProfile: ContainerDDM\nRoot: section\nFile bytes: 84\nHeader bytes: 17\nBody bytes: 67\nRoot entries: 3\nMetadata widths (ID/TYPE/LENGTH/REF/OFFSET): 1/1/1/1/1\n"}
+     ]},
+    {"id": "CNT-UNKNOWN-REQUIRED", "mutations": [{"offset": 30, "before": "00", "after": "01"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "unsupported_feature"}
+     ]},
+    {"id": "CNT-SECTION-GAP", "mutations": [{"offset": 21, "before": "21", "after": "22"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}
+     ]},
+    {"id": "CNT-INVALID-CHILD", "mutations": [{"offset": 33, "before": "44", "after": "45"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_magic"}
+     ]}
+   ]},
+  {"source": "complete-layouts.md", "block": 9, "sha256": "554d961f6a44936b49b8d1dd385d30c6001cec486128bae31b3610b522b0f0ff", "profile": "StandardDDM", "version": "1.1", "layout": "block adaptive list", "authority": "FORMAT-1.1.md#dynamic-and-opaque-fields", "review": "candidate",
+   "cases": [
+    {"id": "STD-ADAPT",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM list root\n"},
+      {"command": ["element", "$input", "0"], "exit": 0, "stdout": "UINT 1 bytes 0a\n"},
+      {"command": ["element", "$input", "1"], "exit": 0, "stdout": "UINT 1 bytes 14\n"},
+      {"command": ["element", "$input", "2"], "exit": 0, "stdout": "UINT 2 bytes 00 01\n"},
+      {"command": ["element", "$input", "3"], "exit": 0, "stdout": "UINT 3 bytes 00 00 01\n"}
+     ]},
+    {"id": "STD-ADAPT-COUNT", "mutations": [{"offset": 20, "before": "03", "after": "02"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}
+     ]}
+   ]},
+  {"source": "complete-layouts.md", "block": 10, "sha256": "40ebdddbc4b1bfad03ce600b64291f3617be9ed96c305c51d4d5afb16fb9c50a", "profile": "StandardDDM", "version": "1.1", "layout": "shared-schema records", "authority": "FORMAT-1.1.md#dynamic-and-opaque-fields", "review": "candidate",
+   "cases": [
+    {"id": "STD-SHARED-SCHEMA",
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM list root\n"},
+      {"command": ["analyze", "$input"], "exit": 0, "stdout": "Version: 1.1\nProfile: StandardDDM\nRoot: list\nFile bytes: 36\nHeader bytes: 17\nBody bytes: 19\nRoot entries: 2\nMetadata widths (ID/TYPE/LENGTH/REF/OFFSET): 1/1/1/1/1\n"}
+     ]},
+    {"id": "STD-SHARED-SCHEMA-DUPLICATE", "mutations": [{"offset": 25, "before": "06", "after": "04"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}
+     ]}
+   ]}
+ ],
+ "not_tested": [
+  {"id": "STD-FEATURE-OPAQUE-API", "profile": "StandardDDM", "version": "1.1", "layout": "feature envelope", "reason": "CLI does not return envelope IDs, payloads or re-encoding evidence."},
+  {"id": "STD-NESTED-ACCESS", "profile": "StandardDDM", "version": "1.1", "layout": "nested values", "reason": "CLI returns outer typed payloads. Access to individual nested members is unavailable."},
+  {"id": "STD-CANONICAL", "profile": "StandardDDM", "version": "1.1", "layout": "canonical values", "reason": "CLI does not expose canonical byte encoding."},
+  {"id": "SCH-RECORD-ACCESS", "profile": "SchemaDDM", "version": "1.0/1.1", "layout": "schema-directed records", "reason": "CLI cannot select a field within a record or resolve schema defaults."},
+  {"id": "PCK-RECORD-ACCESS", "profile": "PackedDDM", "version": "1.0", "layout": "fixed record array", "reason": "CLI cannot select fields within a record."},
+  {"id": "CNT-AES-AUTHENTICATION", "profile": "ContainerDDM", "version": "1.1", "layout": "AES-256-GCM section", "reason": "CLI cannot supply the fixture key or exercise tamper detection with it."},
+  {"id": "BLOB-CROSS-CHUNK-RANGE", "profile": "BlobDDM", "version": "1.1", "layout": "chunked range access", "reason": "CLI can read chunks by index. Range reads across chunks require the library API."},
+  {"id": "DELTA-EDIT-APPLY", "profile": "DeltaDDM", "version": "1.1", "layout": "persistent edit", "reason": "CLI does not apply a delta to a base or publish snapshots."},
+  {"id": "IMMUTABLE-SNAPSHOT-PUBLISH", "profile": "ImmutableDDM", "version": null, "layout": "snapshot lifecycle", "reason": "The fixture provides a base document. CLI cannot publish or open an immutable snapshot."},
+  {"id": "LAZY-BUDGET-AND-METRICS", "profile": "LazyDDM", "version": "1.0/1.1", "layout": "selected reads", "reason": "Early selection on damaged inputs is checked. Deferred I/O and read budgets require another adapter."},
+  {"id": "MAPPED-LIFETIME", "profile": "MappedDDM", "version": null, "layout": "mapped file access", "reason": "CLI does not expose an explicitly mapped reader or its buffer lifetime."},
+  {"id": "CNT-SECTION-ACCESS", "profile": "ContainerDDM", "version": "1.0", "layout": "mixed profile directory", "reason": "CLI validates known children. The API for selecting a section is unavailable."},
+  {"id": "SCH-HYBRID-RECORD", "profile": "SchemaDDM", "version": "1.1", "layout": "dynamic schema fields", "reason": "Independent external fixture and adapter assertions for dynamic record fields remain pending."},
+  {"id": "SCH-REVISION-COMPATIBILITY", "profile": "SchemaDDM", "version": "1.0/1.1", "layout": "schema revision compatibility", "reason": "Independent vectors for migrations across revisions remain pending."},
+  {"id": "STD-SHARED-SCHEMA-ACCESS", "profile": "StandardDDM", "version": "1.1", "layout": "shared-schema records", "reason": "CLI can validate the layout. It cannot select a record field."},
+  {"id": "WRITER-INDEPENDENT", "profile": "StandardDDM", "version": "1.0/1.1", "layout": "writer compatibility", "reason": "Conversion bytes are asserted. The CLI does not expose the general field writer or an independent consumer."},
+  {"id": "PCK-WRITER-INDEPENDENT", "profile": "PackedDDM", "version": "1.0/1.1", "layout": "writer compatibility", "reason": "Repacking to StandardDDM uses the same implementation for reread. An independent consumer is absent."},
+  {"id": "SCH-WRITER-INDEPENDENT", "profile": "SchemaDDM", "version": "1.0/1.1", "layout": "writer compatibility", "reason": "CLI does not expose a schema writer or independent consumer."},
+  {"id": "CNT-WRITER-INDEPENDENT", "profile": "ContainerDDM", "version": "1.0/1.1", "layout": "writer compatibility", "reason": "CLI does not expose a container writer or independent consumer."}
+ ]
+}

@@ -1,0 +1,158 @@
+# SPDX-License-Identifier: GPL-3.0-only
+
+"""Run the independent Markdown vectors against a ddm-inspect executable."""
+
+import argparse
+from collections import Counter
+import hashlib
+import json
+from pathlib import Path
+import platform
+import re
+import subprocess
+import sys
+import tempfile
+
+
+ROOT = Path(__file__).resolve().parents[1]
+MANIFEST = ROOT / "fixtures" / "cases.json"
+HEX_BLOCK = re.compile(r"^```text\s*\n(.*?)^```\s*$", re.MULTILINE | re.DOTALL)
+DIAGNOSTIC = re.compile(r"([a-z_]+) at byte [0-9]+(?: in field [0-9]+)?\n")
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def mutate(data, changes):
+    for change in changes:
+        offset = change["offset"]
+        before = bytes.fromhex(change["before"])
+        end = offset + len(before)
+        if not 0 <= offset <= end <= len(data) or data[offset:end] != before:
+            raise ValueError(f"mutation at byte {offset} does not match the original bytes")
+        data = data[:offset] + bytes.fromhex(change["after"]) + data[end:]
+    return data
+
+
+def load_cases():
+    raw = MANIFEST.read_bytes()
+    manifest = json.loads(raw)
+    if manifest["manifest_version"] != 1:
+        raise ValueError("unsupported manifest version")
+    cases = []
+    identities = set()
+    for vector in manifest["vectors"]:
+        path = MANIFEST.parent / vector["source"]
+        if path.parent != MANIFEST.parent or path.suffix != ".md":
+            raise ValueError(f"invalid vector source {path}")
+        block = vector["block"]
+        blocks = HEX_BLOCK.findall(path.read_text(encoding="utf-8"))
+        if not 1 <= block <= len(blocks):
+            raise ValueError(f"no hex block {block} in {vector['source']}")
+        data = bytes.fromhex(blocks[block - 1])
+        if digest(data) != vector["sha256"]:
+            raise ValueError(f"fixture digest mismatch for {vector['source']} block {vector['block']}")
+        for case in vector["cases"]:
+            identity = case["id"]
+            if not re.fullmatch(r"[A-Z0-9][A-Z0-9_-]*", identity):
+                raise ValueError(f"invalid case ID {identity!r}")
+            if identity in identities:
+                raise ValueError(f"duplicate case {identity}")
+            identities.add(identity)
+            cases.append((vector, case, mutate(data, case.get("mutations", []))))
+    return manifest, digest(raw), cases
+
+
+def check(cli, files, assertion):
+    command = [str(cli)]
+    command.extend(str(files.get(arg, arg)) for arg in assertion["command"])
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", timeout=10)
+    except (OSError, UnicodeError, subprocess.TimeoutExpired) as error:
+        return {"expected": assertion, "error": str(error), "status": "ERROR"}
+
+    observed = {"exit": result.returncode, "stdout": result.stdout, "stderr": result.stderr}
+    if result.returncode not in (0, 1, 2, 3):
+        return {"expected": assertion, "observed": observed, "status": "ERROR"}
+    expected = {"exit": assertion["exit"], "stdout": assertion.get("stdout", ""),
+                "stderr": assertion.get("stderr", "")}
+    comparison = dict(observed)
+    if "error_code" in assertion:
+        diagnostic = DIAGNOSTIC.fullmatch(result.stderr)
+        comparison["stderr"] = diagnostic[1] if diagnostic else None
+        expected["stderr"] = assertion["error_code"]
+    passed = comparison == expected
+    if "output_mutations" in assertion:
+        wanted = mutate(files["$input"].read_bytes(), assertion["output_mutations"])
+        actual = files["$output"].read_bytes() if files["$output"].is_file() else None
+        passed = passed and actual == wanted
+        observed["output_sha256"] = digest(actual) if actual is not None else None
+        observed["expected_output_sha256"] = digest(wanted)
+        if actual is not None and actual != wanted:
+            observed["first_different_byte"] = next(
+                (index for index, (a, b) in enumerate(zip(actual, wanted)) if a != b),
+                min(len(actual), len(wanted)),
+            )
+    return {"expected": assertion, "observed": observed, "status": "PASS" if passed else "FAIL"}
+
+
+def run_case(cli, directory, vector, case, data, providers):
+    case_dir = directory / case["id"]
+    case_dir.mkdir()
+    files = {"$input": case_dir / "input.ddm", "$output": case_dir / "output.ddm"}
+    files["$input"].write_bytes(data)
+    operations = [check(cli, files, assertion) for assertion in case["assertions"]
+                  if all(providers[name] == enabled
+                         for name, enabled in assertion.get("when", {}).items())]
+    statuses = {operation["status"] for operation in operations}
+    if not operations:
+        statuses.add("ERROR")
+    status = "ERROR" if "ERROR" in statuses else "FAIL" if "FAIL" in statuses else "PASS"
+    return {"id": case["id"], "profile": vector["profile"], "version": vector["version"],
+            "layout": vector["layout"], "source": vector["source"], "block": vector["block"],
+            "authority": vector["authority"], "review": vector["review"],
+            "input_sha256": digest(data), "status": status, "operations": operations}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cli", type=Path, required=True, help="path to ddm-inspect")
+    parser.add_argument("--report", type=Path, help="write the observed results as JSON")
+    parser.add_argument("--implementation-revision", help="implementation revision to record in the report")
+    parser.add_argument("--openssl", action="store_true", help="expect an OpenSSL-enabled build")
+    parser.add_argument("--zstd", action="store_true", help="expect a Zstd-enabled build")
+    args = parser.parse_args()
+    cli = args.cli.resolve()
+    if not cli.is_file():
+        parser.error(f"ddm-inspect executable not found at {cli}")
+    try:
+        manifest, manifest_digest, cases = load_cases()
+        executable_digest = digest(cli.read_bytes())
+    except (OSError, ValueError, KeyError, IndexError) as error:
+        parser.error(f"could not load the conformance inputs: {error}")
+    providers = {"openssl": args.openssl, "zstd": args.zstd}
+    with tempfile.TemporaryDirectory(prefix="ddm-conformance-") as directory:
+        results = [run_case(cli, Path(directory), vector, case, data, providers)
+                   for vector, case, data in cases]
+    results.extend({**case, "status": "NOT_TESTED"} for case in manifest["not_tested"])
+    observed = Counter(result["status"] for result in results)
+    summary = {name: observed[name] for name in ("PASS", "FAIL", "ERROR", "NOT_TESTED")}
+    for result in results:
+        print(f"{result['status']:10} {result['id']}")
+        for operation in result.get("operations", []):
+            if operation["status"] != "PASS":
+                print(f"  {json.dumps(operation, ensure_ascii=False)}")
+    print(" | ".join(f"{status}: {count}" for status, count in summary.items()))
+    if args.report is not None:
+        report = {"report_version": 1, "manifest_sha256": manifest_digest, "cli": str(cli),
+                  "spec_revision": manifest["spec_revision"], "providers": providers,
+                  "implementation_revision": args.implementation_revision,
+                  "cli_sha256": executable_digest, "platform": platform.platform(),
+                  "invocation": sys.argv, "summary": summary, "cases": results}
+        args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    return 1 if summary["FAIL"] or summary["ERROR"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
