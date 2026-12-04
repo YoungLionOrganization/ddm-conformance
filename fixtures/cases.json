@@ -180,6 +180,11 @@
     {"id": "SCH-INLINE-RECORD-BOUNDARY", "mutations": [{"offset": 39, "before": "01", "after": "02"}],
      "assertions": [
       {"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}
+     ]},
+    {"id": "SCH-RECORD-ACCESS",
+     "assertions": [
+      {"command": ["record", "$input", "0", "7"], "exit": 0, "stdout": "UINT 3 bytes 00 01 00\n"},
+      {"command": ["record", "$input", "0", "8"], "exit": 0, "stdout": "STRING 1 bytes 41\n"}
      ]}
    ]},
   {"source": "profile-records.md", "block": 2, "sha256": "ecfba9ef1fb4c069894a823cab514935d34d53bb1c76209dcdb10a50de21df8e", "profile": "PackedDDM", "version": "1.0", "layout": "fixed record array", "authority": "BOOTSTRAP-DRAFT.md#schema-directed-record-sequences", "review": "candidate",
@@ -192,6 +197,11 @@
     {"id": "PCK-RECORD-TRUNCATED", "mutations": [{"offset": 41, "before": "01", "after": ""}],
      "assertions": [
       {"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}
+     ]},
+    {"id": "PCK-RECORD-ACCESS",
+     "assertions": [
+      {"command": ["record", "$input", "1", "7"], "exit": 0, "stdout": "UINT 3 bytes 00 01 00\n"},
+      {"command": ["record", "$input", "1", "8"], "exit": 0, "stdout": "BOOL 1 bytes 01\n"}
      ]}
    ]},
   {"source": "schema-defaults.md", "block": 1, "sha256": "7ae5e40e36803479160e73acdad8c0bbf4ecd02d4bb8c30a5c179dbe6eb2553e", "profile": "SchemaDDM", "version": "1.1", "layout": "nullable optional with defaults", "authority": "FORMAT-1.1.md#schemaddm-defaults", "review": "candidate",
@@ -204,6 +214,12 @@
     {"id": "SCH-DEFAULTS-REQUIRED", "mutations": [{"offset": 30, "before": "07", "after": "06"}],
      "assertions": [
       {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}
+     ]},
+    {"id": "SCH-DEFAULT-ACCESS",
+     "assertions": [
+      {"command": ["record", "$input", "0", "7"], "exit": 3, "stderr": "Missing record field 7\n"},
+      {"command": ["record", "$input", "0", "7", "--resolved"], "exit": 0, "stdout": "UINT 1 bytes 2a\n"},
+      {"command": ["record", "$input", "1", "7", "--resolved"], "exit": 0, "stdout": "NULL 0 bytes\n"}
      ]}
    ]},
   {"source": "schema-offset-tail.md", "block": 1, "sha256": "ecd5af8b16c8d44fc3c44b2f61fc421f7b32a98ec4a42b38661cb82ba0a9f859", "profile": "SchemaDDM", "version": "1.1", "layout": "fixed prefix and offset tail", "authority": "FORMAT-1.1.md#schemaddm-fixed-prefix-and-offset-indexed-tail", "review": "candidate",
@@ -504,6 +520,11 @@
     {"id": "STD-SHARED-SCHEMA-DUPLICATE", "mutations": [{"offset": 25, "before": "06", "after": "04"}],
      "assertions": [
       {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}
+     ]},
+    {"id": "STD-SHARED-SCHEMA-ACCESS",
+     "assertions": [
+      {"command": ["record", "$input", "1", "4"], "exit": 0, "stdout": "UINT 3 bytes 00 01 00\n"},
+      {"command": ["record", "$input", "1", "6"], "exit": 0, "stdout": "BOOL 1 bytes 01\n"}
      ]}
    ]}
  ],
@@ -511,8 +532,6 @@
   {"id": "STD-FEATURE-OPAQUE-API", "profile": "StandardDDM", "version": "1.1", "layout": "feature envelope", "reason": "CLI does not return envelope IDs, payloads or re-encoding evidence."},
   {"id": "STD-NESTED-ACCESS", "profile": "StandardDDM", "version": "1.1", "layout": "nested values", "reason": "CLI returns outer typed payloads. Access to individual nested members is unavailable."},
   {"id": "STD-CANONICAL", "profile": "StandardDDM", "version": "1.1", "layout": "canonical values", "reason": "CLI does not expose canonical byte encoding."},
-  {"id": "SCH-RECORD-ACCESS", "profile": "SchemaDDM", "version": "1.0/1.1", "layout": "schema-directed records", "reason": "CLI cannot select a field within a record or resolve schema defaults."},
-  {"id": "PCK-RECORD-ACCESS", "profile": "PackedDDM", "version": "1.0", "layout": "fixed record array", "reason": "CLI cannot select fields within a record."},
   {"id": "CNT-AES-AUTHENTICATION", "profile": "ContainerDDM", "version": "1.1", "layout": "AES-256-GCM section", "reason": "CLI cannot supply the fixture key or exercise tamper detection with it."},
   {"id": "BLOB-CROSS-CHUNK-RANGE", "profile": "BlobDDM", "version": "1.1", "layout": "chunked range access", "reason": "CLI can read chunks by index. Range reads across chunks require the library API."},
   {"id": "DELTA-EDIT-APPLY", "profile": "DeltaDDM", "version": "1.1", "layout": "persistent edit", "reason": "CLI does not apply a delta to a base or publish snapshots."},
@@ -522,7 +541,6 @@
   {"id": "CNT-SECTION-ACCESS", "profile": "ContainerDDM", "version": "1.0", "layout": "mixed profile directory", "reason": "CLI validates known children. The API for selecting a section is unavailable."},
   {"id": "SCH-HYBRID-RECORD", "profile": "SchemaDDM", "version": "1.1", "layout": "dynamic schema fields", "reason": "Independent external fixture and adapter assertions for dynamic record fields remain pending."},
   {"id": "SCH-REVISION-COMPATIBILITY", "profile": "SchemaDDM", "version": "1.0/1.1", "layout": "schema revision compatibility", "reason": "Independent vectors for migrations across revisions remain pending."},
-  {"id": "STD-SHARED-SCHEMA-ACCESS", "profile": "StandardDDM", "version": "1.1", "layout": "shared-schema records", "reason": "CLI can validate the layout. It cannot select a record field."},
   {"id": "WRITER-INDEPENDENT", "profile": "StandardDDM", "version": "1.0/1.1", "layout": "writer compatibility", "reason": "Conversion bytes are asserted. The CLI does not expose the general field writer or an independent consumer."},
   {"id": "PCK-WRITER-INDEPENDENT", "profile": "PackedDDM", "version": "1.0/1.1", "layout": "writer compatibility", "reason": "Repacking to StandardDDM uses the same implementation for reread. An independent consumer is absent."},
   {"id": "SCH-WRITER-INDEPENDENT", "profile": "SchemaDDM", "version": "1.0/1.1", "layout": "writer compatibility", "reason": "CLI does not expose a schema writer or independent consumer."},
