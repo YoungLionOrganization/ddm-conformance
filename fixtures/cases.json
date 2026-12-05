@@ -12,6 +12,15 @@
       {"command": ["field", "$input", "3"], "exit": 0, "stdout": "STRING 4 bytes 72 65 61 64\n"},
       {"command": ["field", "$input", "4"], "exit": 3, "stderr": "Missing field 4\n"}
      ]},
+    {"id": "STD-CANONICAL", "assertions": [
+      {"tool": "adapter", "command": ["canonical-field", "$input", "2"], "exit": 0, "stdout": "03 01 00 00 00 00 00 00 00 14\n"}
+    ]},
+    {"id": "MAPPED-LIFETIME", "profile": "MappedDDM", "assertions": [
+      {"tool": "adapter", "command": ["mapped-field", "$input", "2"], "exit": 0, "stdout": "mapped 14\n"}
+    ]},
+    {"id": "WRITER-INDEPENDENT", "assertions": [
+      {"tool": "adapter", "command": ["write-standard", "$output"], "exit": 0, "output_mutations": [{"offset": 5, "before": "00", "after": "01"}]}
+    ]},
     {"id": "STD-FIELD-001-TRUNCATED", "mutations": [{"offset": 60, "before": "64", "after": ""}],
      "assertions": [
       {"command": ["field", "$input", "1"], "exit": 0, "stdout": "STRING 3 bytes 41 6c 69\n"},
@@ -82,6 +91,10 @@
       {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM field root\n"},
       {"command": ["analyze", "$input"], "exit": 0, "stdout": "Version: 1.1\nProfile: StandardDDM\nRoot: field\nFile bytes: 27\nHeader bytes: 26\nBody bytes: 1\nRoot entries: 0\nMetadata widths (ID/TYPE/LENGTH/REF/OFFSET): 1/1/1/1/1\n"}
      ]},
+    {"id": "STD-FEATURE-OPAQUE-API", "assertions": [
+      {"tool": "adapter", "command": ["feature", "$input", "513"], "exit": 0, "stdout": "optional aa bb\n"},
+      {"command": ["convert", "$input", "$output"], "exit": 0, "stdout": "Wrote DDM 1.1 document\n", "output_mutations": []}
+    ]},
     {"id": "STD-FEATURE-REQUIRED", "mutations": [{"offset": 19, "before": "00", "after": "01"}],
      "assertions": [
       {"command": ["validate", "$input"], "exit": 1, "stderr": "unsupported_feature at byte 17\n"}
@@ -360,6 +373,15 @@
      "assertions": [
       {"command": ["analyze", "$input"], "exit": 0, "stdout": "Version: 1.1\nProfile: ContainerDDM\nRoot: section\nFile bytes: 77\nHeader bytes: 17\nBody bytes: 60\nRoot entries: 1\nMetadata widths (ID/TYPE/LENGTH/REF/OFFSET): 1/1/1/1/1\n"}
      ]},
+    {"id": "CNT-AES-AUTHENTICATION", "assertions": [
+      {"tool": "adapter", "command": ["fixture-auth", "$input"], "exit": 0, "stdout": "authenticated\n", "when": {"openssl": true}},
+      {"tool": "adapter", "command": ["fixture-auth", "$input"], "exit": 1, "error_code": "provider_unavailable", "when": {"openssl": false}}
+    ]},
+    {"id": "CNT-AES-TAMPER", "mutations": [{"offset": 18, "before": "07", "after": "08"}],
+     "assertions": [
+      {"tool": "adapter", "command": ["fixture-auth", "$input"], "exit": 1, "error_code": "integrity_failure", "when": {"openssl": true}},
+      {"tool": "adapter", "command": ["fixture-auth", "$input"], "exit": 1, "error_code": "provider_unavailable", "when": {"openssl": false}}
+     ]},
     {"id": "CNT-AES-ACCESS-DENIED",
      "assertions": [
       {"command": ["validate", "$input"], "exit": 1, "stderr": "key_unavailable at byte 23\n", "when": {"openssl": true}},
@@ -508,6 +530,10 @@
       {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid ContainerDDM section root\n"},
       {"command": ["analyze", "$input"], "exit": 0, "stdout": "Version: 1.0\nProfile: ContainerDDM\nRoot: section\nFile bytes: 84\nHeader bytes: 17\nBody bytes: 67\nRoot entries: 3\nMetadata widths (ID/TYPE/LENGTH/REF/OFFSET): 1/1/1/1/1\n"}
      ]},
+    {"id": "CNT-SECTION-ACCESS", "assertions": [
+      {"tool": "adapter", "command": ["section-bytes", "$input", "3"], "exit": 0, "stdout": "aa\n"},
+      {"tool": "adapter", "command": ["section-bytes", "$input", "4"], "exit": 3}
+    ]},
     {"id": "CNT-UNKNOWN-REQUIRED", "mutations": [{"offset": 30, "before": "00", "after": "01"}],
      "assertions": [
       {"command": ["validate", "$input"], "exit": 1, "error_code": "unsupported_feature"}
@@ -531,6 +557,9 @@
       {"command": ["element", "$input", "2"], "exit": 0, "stdout": "UINT 2 bytes 00 01\n"},
       {"command": ["element", "$input", "3"], "exit": 0, "stdout": "UINT 3 bytes 00 00 01\n"}
      ]},
+    {"id": "LAZY-BUDGET-AND-METRICS", "profile": "LazyDDM", "assertions": [
+      {"tool": "adapter", "command": ["lazy-list", "$input"], "exit": 0, "stdout": "0a\n14\n00 01\n1 2 2 1\n"}
+    ]},
     {"id": "STD-ADAPT-COUNT", "mutations": [{"offset": 20, "before": "03", "after": "02"}],
      "assertions": [
       {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}
@@ -678,15 +707,8 @@
    ]}
  ],
  "not_tested": [
-  {"id": "STD-FEATURE-OPAQUE-API", "profile": "StandardDDM", "version": "1.1", "layout": "feature envelope", "reason": "CLI does not return envelope IDs, payloads or re-encoding evidence."},
-  {"id": "STD-CANONICAL", "profile": "StandardDDM", "version": "1.1", "layout": "canonical values", "reason": "CLI does not expose canonical byte encoding."},
-  {"id": "CNT-AES-AUTHENTICATION", "profile": "ContainerDDM", "version": "1.1", "layout": "AES-256-GCM section", "reason": "CLI cannot supply the fixture key or exercise tamper detection with it."},
-  {"id": "LAZY-BUDGET-AND-METRICS", "profile": "LazyDDM", "version": "1.0/1.1", "layout": "selected reads", "reason": "Early selection on damaged inputs is checked. Deferred I/O and read budgets require another adapter."},
-  {"id": "MAPPED-LIFETIME", "profile": "MappedDDM", "version": null, "layout": "mapped file access", "reason": "CLI does not expose an explicitly mapped reader or its buffer lifetime."},
-  {"id": "CNT-SECTION-ACCESS", "profile": "ContainerDDM", "version": "1.0", "layout": "mixed profile directory", "reason": "CLI validates known children. The API for selecting a section is unavailable."},
   {"id": "SCH-HYBRID-RECORD", "profile": "SchemaDDM", "version": "1.1", "layout": "dynamic schema fields", "reason": "Independent external fixture and adapter assertions for dynamic record fields remain pending."},
   {"id": "SCH-REVISION-COMPATIBILITY", "profile": "SchemaDDM", "version": "1.0/1.1", "layout": "schema revision compatibility", "reason": "Independent vectors for migrations across revisions remain pending."},
-  {"id": "WRITER-INDEPENDENT", "profile": "StandardDDM", "version": "1.0/1.1", "layout": "writer compatibility", "reason": "Conversion bytes are asserted. The CLI does not expose the general field writer or an independent consumer."},
   {"id": "PCK-WRITER-INDEPENDENT", "profile": "PackedDDM", "version": "1.0/1.1", "layout": "writer compatibility", "reason": "Repacking to StandardDDM uses the same implementation for reread. An independent consumer is absent."},
   {"id": "SCH-WRITER-INDEPENDENT", "profile": "SchemaDDM", "version": "1.0/1.1", "layout": "writer compatibility", "reason": "CLI does not expose a schema writer or independent consumer."},
   {"id": "CNT-WRITER-INDEPENDENT", "profile": "ContainerDDM", "version": "1.0/1.1", "layout": "writer compatibility", "reason": "CLI does not expose a container writer or independent consumer."}

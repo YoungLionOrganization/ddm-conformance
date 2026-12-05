@@ -113,7 +113,7 @@ def check(cli, files, assertion):
     return {"expected": assertion, "observed": observed, "status": "PASS" if passed else "FAIL"}
 
 
-def run_case(cli, directory, vector, case, data, inputs, providers):
+def run_case(executables, directory, vector, case, data, inputs, providers):
     case_dir = directory / case["id"]
     case_dir.mkdir()
     files = {"$input": case_dir / "input.ddm", "$output": case_dir / "output.ddm"}
@@ -122,14 +122,20 @@ def run_case(cli, directory, vector, case, data, inputs, providers):
         path = case_dir / f"{name}.ddm"
         path.write_bytes(content)
         files[f"${name}"] = path
-    operations = [check(cli, files, assertion) for assertion in case["assertions"]
+    assertions = [assertion for assertion in case["assertions"]
                   if all(providers[name] == enabled
                          for name, enabled in assertion.get("when", {}).items())]
-    statuses = {operation["status"] for operation in operations}
-    if not operations:
-        statuses.add("ERROR")
-    status = "ERROR" if "ERROR" in statuses else "FAIL" if "FAIL" in statuses else "PASS"
-    return {"id": case["id"], "profile": vector["profile"], "version": vector["version"],
+    operations = []
+    for assertion in assertions:
+        tool = assertion.get("tool", "cli")
+        if executables[tool] is None:
+            operations.append({"expected": assertion, "status": "NOT_TESTED",
+                               "reason": f"{tool} executable unavailable"})
+        else:
+            operations.append(check(executables[tool], files, assertion))
+    statuses = {operation["status"] for operation in operations} or {"ERROR"}
+    status = next(name for name in ("ERROR", "FAIL", "NOT_TESTED", "PASS") if name in statuses)
+    return {"id": case["id"], "profile": case.get("profile", vector["profile"]), "version": vector["version"],
             "layout": vector["layout"], "source": vector["source"], "block": vector["block"],
             "authority": vector["authority"], "review": vector["review"],
             "input_sha256": digest(data),
@@ -140,6 +146,7 @@ def run_case(cli, directory, vector, case, data, inputs, providers):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cli", type=Path, required=True, help="path to ddm-inspect")
+    parser.add_argument("--adapter", type=Path, help="path to the independently built C++ adapter")
     parser.add_argument("--report", type=Path, help="write the observed results as JSON")
     parser.add_argument("--implementation-revision", help="implementation revision to record in the report")
     parser.add_argument("--openssl", action="store_true", help="expect an OpenSSL-enabled build")
@@ -150,14 +157,19 @@ def main():
     cli = args.cli.resolve()
     if not cli.is_file():
         parser.error(f"ddm-inspect executable not found at {cli}")
+    adapter = args.adapter.resolve() if args.adapter is not None else None
+    if adapter is not None and not adapter.is_file():
+        parser.error(f"C++ conformance adapter not found at {adapter}")
+    executables = {"cli": cli, "adapter": adapter}
     try:
         manifest, manifest_digest, cases = load_cases()
+        adapter_digest = digest(adapter.read_bytes()) if adapter is not None else None
         executable_digest = digest(cli.read_bytes())
     except (OSError, ValueError, KeyError, IndexError) as error:
         parser.error(f"could not load the conformance inputs: {error}")
     providers = {"openssl": args.openssl, "zstd": args.zstd, "lz4": args.lz4, "deflate": args.deflate}
     with tempfile.TemporaryDirectory(prefix="ddm-conformance-") as directory:
-        results = [run_case(cli, Path(directory), vector, case, data, inputs, providers)
+        results = [run_case(executables, Path(directory), vector, case, data, inputs, providers)
                    for vector, case, data, inputs in cases]
     results.extend({**case, "status": "NOT_TESTED"} for case in manifest["not_tested"])
     observed = Counter(result["status"] for result in results)
@@ -172,7 +184,8 @@ def main():
         report = {"report_version": 1, "manifest_sha256": manifest_digest, "cli": str(cli),
                   "spec_revision": manifest["spec_revision"], "providers": providers,
                   "implementation_revision": args.implementation_revision,
-                  "cli_sha256": executable_digest, "platform": platform.platform(),
+                  "cli_sha256": executable_digest, "adapter_sha256": adapter_digest,
+                  "platform": platform.platform(),
                   "invocation": sys.argv, "summary": summary, "cases": results}
         args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return 1 if summary["FAIL"] or summary["ERROR"] else 0
