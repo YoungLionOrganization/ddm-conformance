@@ -713,10 +713,14 @@
   {"source": "blob-codecs.md", "block": 2, "sha256": "9b801cd35e89326f22fb6539caede1fb3b4965db1435e59fa0d29027f3e09315", "profile": "BlobDDM", "version": "1.1", "layout": "DEFLATE chunk", "authority": "FORMAT-1.1.md#chunked-blobddm", "review": "candidate", "cases": [
     {"id": "BLOB-DEFLATE-DECODE", "assertions": [{"command": ["blob-range", "$input", "7", "2"], "exit": 0, "stdout": "BYTES 2 bytes 38 39\n", "when": {"deflate": true}}, {"command": ["blob-range", "$input", "7", "2"], "exit": 1, "stderr": "provider_unavailable at byte 26\n", "when": {"deflate": false}}]},
     {"id": "BLOB-DEFLATE-CRC", "mutations": [{"offset": 42, "before": "de", "after": "df"}], "assertions": [{"command": ["validate", "$input"], "exit": 1, "stderr": "integrity_failure at byte 26\n"}]}
+   ]},
+  {"source": "schema-dynamic.md", "block": 1, "sha256": "269b917d43e3be261e7e2f1d6a8f2dbde7736370cd8b643c1b5e085917c098d8", "profile": "SchemaDDM", "version": "1.1", "layout": "inline dynamic fields", "authority": "FORMAT-1.1.md#dynamic-and-opaque-fields", "review": "candidate", "cases": [
+    {"id": "SCH-INLINE-DYNAMIC", "assertions": [{"command": ["validate", "$input"], "exit": 0, "stdout": "Valid SchemaDDM list root\n"}, {"command": ["record", "$input", "0", "4"], "exit": 0, "stdout": "UINT 1 bytes 2a\n"}, {"command": ["record", "$input", "1", "4"], "exit": 0, "stdout": "STRING 2 bytes 41 42\n"}]},
+    {"id": "SCH-INLINE-DYNAMIC-RECURSIVE", "mutations": [{"offset": 31, "before": "05", "after": "1b"}], "assertions": [{"command": ["record", "$input", "0", "4"], "exit": 0, "stdout": "UINT 1 bytes 2a\n"}, {"command": ["validate", "$input"], "exit": 1, "stderr": "unsupported_feature at byte 31 in field 4\n"}]}
    ]}
  ],
  "not_tested": [
-  {"id": "SCH-HYBRID-RECORD", "profile": "SchemaDDM", "version": "1.1", "layout": "dynamic schema fields", "reason": "Independent external fixture and adapter assertions for dynamic record fields remain pending."},
+  {"id": "SCH-HYBRID-RECORD", "profile": "SchemaDDM", "version": "1.1", "layout": "dynamic schema fields", "reason": "The corpus checks Mode 5 dynamic fields. The planned general hybrid presence, overflow and layout-revision combination lacks an implementation and fixture."},
   {"id": "SCH-REVISION-COMPATIBILITY", "profile": "SchemaDDM", "version": "1.0/1.1", "layout": "schema revision compatibility", "reason": "Independent vectors for migrations across revisions remain pending."}
  ]
 }
