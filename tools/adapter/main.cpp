@@ -224,11 +224,24 @@ int main(int argc, char** argv) {
             return key == 9 ? std::optional{Aes256Key{}} : std::nullopt;
         };
     }
+    if (command == "blob-fixture") {
+        limits.blob_key = [](std::uint64_t id) -> std::optional<Aes256Key> {
+            return id == 9 ? std::optional{Aes256Key{}} : std::nullopt;
+        };
+    }
     const auto opened = DocumentReader::open_file(argv[2], limits);
     if (const auto* problem = std::get_if<DocumentError>(&opened)) {
         return error(*problem);
     }
     const auto& reader = std::get<DocumentReader>(opened);
+    if (command == "blob-fixture" && argc == 3) {
+        const auto range = reader.blob_range(0, 5);
+        if (const auto* problem = std::get_if<DocumentError>(&range)) {
+            return error(*problem);
+        }
+        hex(std::get<std::vector<B>>(range));
+        return 0;
+    }
     if (command == "lazy-list" && argc == 3) {
         return lazy_list(reader);
     }
