@@ -1,5 +1,5 @@
 {"manifest_version": 1,
- "spec_revision": "7ca1313b01d8935de598020d2fa7eed26e322d14616eca5e7e1d333039e9733a",
+ "spec_revision": "1baab812e2e7f43172e3f0e88537c61f3d0d9bf1efcfd41865f1cf7b8171cf71",
  "vectors": [
   {"source": "standard-field.md", "block": 1, "sha256": "d54a8ea1de85d91fef4804d33976f8bd24c282dc85f999c29ead806919eafce7", "profile": "StandardDDM", "version": "1.0", "layout": "field root", "authority": "BOOTSTRAP-DRAFT.md#bootstrap-and-standardddm-field-root-candidate", "review": "candidate",
    "cases": [
@@ -395,6 +395,7 @@
       {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM field root\n"},
       {"command": ["field", "$input", "1"], "exit": 0, "stdout": "UINT 1 bytes 14\n"}
      ]},
+    {"id": "IMMUTABLE-BLOCK-MANIFEST", "profile": "ImmutableDDM", "inputs": {"manifest": {"source": "block-manifest.md", "block": 1, "sha256": "63759e4854bc89b4fa2b9d0124815032f4ceb8f95ff3519d6368a7cad7dae7af"}}, "assertions": [{"tool": "adapter", "command": ["write-block-manifest", "$input", "$output"], "exit": 0, "output_from": "$manifest", "output_mutations": [], "when": {"openssl": true}}, {"tool": "adapter", "command": ["write-block-manifest", "$input", "$output"], "exit": 1, "error_code": "provider_unavailable", "output_absent": true, "when": {"openssl": false}}]},
     {"id": "IMMUTABLE-SNAPSHOT-PUBLISH",
      "assertions": [
       {"command": ["snapshot", "$input", "$output"], "exit": 0, "stdout": "Wrote validated snapshot\n", "output_mutations": []},

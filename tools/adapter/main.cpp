@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+#include "ddm/blocks.hpp"
 #include "ddm/document.hpp"
 #include "ddm/lazy.hpp"
 #include "ddm/writer.hpp"
@@ -110,6 +111,24 @@ int write_example(const std::filesystem::path& output, const DocumentResult<std:
     return stream ? 0 : 1;
 }
 
+int write_block_manifest(const std::filesystem::path& source, const std::filesystem::path& output) {
+    std::array<B, 25> bytes{};
+    std::ifstream input(source, std::ios::binary);
+    if (!input.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size())) ||
+        input.peek() != std::char_traits<char>::eof()) {
+        return 1;
+    }
+    const auto directory = output.parent_path() / "block-store";
+    if (!std::filesystem::create_directory(directory)) {
+        return 1;
+    }
+    const auto stored = store_block_snapshot(directory, bytes, 8);
+    if (const auto* problem = std::get_if<DocumentError>(&stored)) {
+        return error(*problem);
+    }
+    return write_example(output, encode_block_manifest(std::get<BlockSnapshot>(stored)));
+}
+
 int mapped_field(const std::filesystem::path& path, std::uint64_t id) {
     std::optional<FieldValueView> view;
     {
@@ -172,6 +191,9 @@ int main(int argc, char** argv) {
     }
     if (argc == 4 && command == "write-container") {
         return write_example(argv[3], container_example(argv[2]));
+    }
+    if (argc == 4 && command == "write-block-manifest") {
+        return write_block_manifest(argv[2], argv[3]);
     }
     const auto id = argc >= 4 ? number(argv[3]) : std::optional<std::uint64_t>{};
     if (command == "mapped-field" && id && argc == 4) {
