@@ -35,6 +35,20 @@ def mutate(data, changes):
     return data
 
 
+def read_vector(vector):
+    path = MANIFEST.parent / vector["source"]
+    if path.parent != MANIFEST.parent or path.suffix != ".md":
+        raise ValueError(f"invalid vector source {path}")
+    block = vector["block"]
+    blocks = HEX_BLOCK.findall(path.read_text(encoding="utf-8"))
+    if not 1 <= block <= len(blocks):
+        raise ValueError(f"no hex block {block} in {vector['source']}")
+    data = bytes.fromhex(blocks[block - 1])
+    if digest(data) != vector["sha256"]:
+        raise ValueError(f"fixture digest mismatch for {vector['source']} block {block}")
+    return data
+
+
 def load_cases():
     raw = MANIFEST.read_bytes()
     manifest = json.loads(raw)
@@ -43,16 +57,7 @@ def load_cases():
     cases = []
     identities = set()
     for vector in manifest["vectors"]:
-        path = MANIFEST.parent / vector["source"]
-        if path.parent != MANIFEST.parent or path.suffix != ".md":
-            raise ValueError(f"invalid vector source {path}")
-        block = vector["block"]
-        blocks = HEX_BLOCK.findall(path.read_text(encoding="utf-8"))
-        if not 1 <= block <= len(blocks):
-            raise ValueError(f"no hex block {block} in {vector['source']}")
-        data = bytes.fromhex(blocks[block - 1])
-        if digest(data) != vector["sha256"]:
-            raise ValueError(f"fixture digest mismatch for {vector['source']} block {vector['block']}")
+        data = read_vector(vector)
         for case in vector["cases"]:
             identity = case["id"]
             if not re.fullmatch(r"[A-Z0-9][A-Z0-9_-]*", identity):
@@ -60,11 +65,20 @@ def load_cases():
             if identity in identities:
                 raise ValueError(f"duplicate case {identity}")
             identities.add(identity)
-            cases.append((vector, case, mutate(data, case.get("mutations", []))))
+            inputs = {}
+            for name, source in case.get("inputs", {}).items():
+                if name in ("input", "output") or not re.fullmatch(r"[a-z][a-z0-9_]*", name):
+                    raise ValueError(f"invalid auxiliary input name {name!r}")
+                inputs[name] = read_vector(source)
+            cases.append((vector, case, mutate(data, case.get("mutations", [])), inputs))
     return manifest, digest(raw), cases
 
 
 def check(cli, files, assertion):
+    wanted = None
+    if "output_mutations" in assertion:
+        source = files[assertion.get("output_from", "$input")].read_bytes()
+        wanted = mutate(source, assertion["output_mutations"])
     command = [str(cli)]
     command.extend(str(files.get(arg, arg)) for arg in assertion["command"])
     try:
@@ -83,8 +97,10 @@ def check(cli, files, assertion):
         comparison["stderr"] = diagnostic[1] if diagnostic else None
         expected["stderr"] = assertion["error_code"]
     passed = comparison == expected
-    if "output_mutations" in assertion:
-        wanted = mutate(files["$input"].read_bytes(), assertion["output_mutations"])
+    if assertion.get("output_absent"):
+        observed["output_exists"] = files["$output"].exists()
+        passed = passed and not observed["output_exists"]
+    if wanted is not None:
         actual = files["$output"].read_bytes() if files["$output"].is_file() else None
         passed = passed and actual == wanted
         observed["output_sha256"] = digest(actual) if actual is not None else None
@@ -97,11 +113,15 @@ def check(cli, files, assertion):
     return {"expected": assertion, "observed": observed, "status": "PASS" if passed else "FAIL"}
 
 
-def run_case(cli, directory, vector, case, data, providers):
+def run_case(cli, directory, vector, case, data, inputs, providers):
     case_dir = directory / case["id"]
     case_dir.mkdir()
     files = {"$input": case_dir / "input.ddm", "$output": case_dir / "output.ddm"}
     files["$input"].write_bytes(data)
+    for name, content in inputs.items():
+        path = case_dir / f"{name}.ddm"
+        path.write_bytes(content)
+        files[f"${name}"] = path
     operations = [check(cli, files, assertion) for assertion in case["assertions"]
                   if all(providers[name] == enabled
                          for name, enabled in assertion.get("when", {}).items())]
@@ -112,7 +132,9 @@ def run_case(cli, directory, vector, case, data, providers):
     return {"id": case["id"], "profile": vector["profile"], "version": vector["version"],
             "layout": vector["layout"], "source": vector["source"], "block": vector["block"],
             "authority": vector["authority"], "review": vector["review"],
-            "input_sha256": digest(data), "status": status, "operations": operations}
+            "input_sha256": digest(data),
+            "auxiliary_sha256": {name: digest(content) for name, content in inputs.items()},
+            "status": status, "operations": operations}
 
 
 def main():
@@ -133,8 +155,8 @@ def main():
         parser.error(f"could not load the conformance inputs: {error}")
     providers = {"openssl": args.openssl, "zstd": args.zstd}
     with tempfile.TemporaryDirectory(prefix="ddm-conformance-") as directory:
-        results = [run_case(cli, Path(directory), vector, case, data, providers)
-                   for vector, case, data in cases]
+        results = [run_case(cli, Path(directory), vector, case, data, inputs, providers)
+                   for vector, case, data, inputs in cases]
     results.extend({**case, "status": "NOT_TESTED"} for case in manifest["not_tested"])
     observed = Counter(result["status"] for result in results)
     summary = {name: observed[name] for name in ("PASS", "FAIL", "ERROR", "NOT_TESTED")}

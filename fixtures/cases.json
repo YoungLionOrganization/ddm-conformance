@@ -324,9 +324,16 @@
       {"command": ["element", "$input", "0"], "exit": 0, "stdout": "BYTES 9 bytes 31 32 33 34 35 36 37 38 39\n"},
       {"command": ["element", "$input", "1"], "exit": 0, "stdout": "BYTES 9 bytes 31 32 33 34 35 36 37 38 39\n"}
      ]},
+    {"id": "BLOB-CROSS-CHUNK-RANGE",
+     "assertions": [
+      {"command": ["blob-range", "$input", "7", "5"], "exit": 0, "stdout": "BYTES 5 bytes 38 39 31 32 33\n"},
+      {"command": ["blob-range", "$input", "18", "0"], "exit": 0, "stdout": "BYTES 0 bytes\n"},
+      {"command": ["blob-range", "$input", "17", "2"], "exit": 1, "error_code": "invalid_structure"}
+     ]},
     {"id": "BLOB-RAW-CHECKSUM", "mutations": [{"offset": 50, "before": "39", "after": "38"}],
      "assertions": [
       {"command": ["element", "$input", "0"], "exit": 0, "stdout": "BYTES 9 bytes 31 32 33 34 35 36 37 38 39\n"},
+      {"command": ["blob-range", "$input", "8", "2"], "exit": 1, "error_code": "integrity_failure"},
       {"command": ["validate", "$input"], "exit": 1, "error_code": "integrity_failure"}
      ]}
    ]},
@@ -364,6 +371,11 @@
      "assertions": [
       {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM field root\n"},
       {"command": ["field", "$input", "1"], "exit": 0, "stdout": "UINT 1 bytes 14\n"}
+     ]},
+    {"id": "IMMUTABLE-SNAPSHOT-PUBLISH",
+     "assertions": [
+      {"command": ["snapshot", "$input", "$output"], "exit": 0, "stdout": "Wrote validated snapshot\n", "output_mutations": []},
+      {"command": ["snapshot", "$input", "$output"], "exit": 1, "error_code": "destination_exists", "output_mutations": []}
      ]}
    ]},
   {"source": "snapshot-delta.md", "block": 2, "sha256": "1355deb6e497dc549c858176968b4355d1d1a0695a6c14740485297f4aad0c68", "profile": "DeltaDDM", "version": "1.1", "layout": "persistent edit", "authority": "FORMAT-1.1.md#persistent-snapshot-deltas", "review": "candidate",
@@ -372,6 +384,19 @@
      "assertions": [
       {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid DeltaDDM list root\n"},
       {"command": ["analyze", "$input"], "exit": 0, "stdout": "Version: 1.1\nProfile: DeltaDDM\nRoot: list\nFile bytes: 89\nHeader bytes: 17\nBody bytes: 72\nRoot entries: 1\nMetadata widths (ID/TYPE/LENGTH/REF/OFFSET): 1/1/1/1/1\n"}
+     ]},
+    {"id": "DELTA-EDIT-APPLY",
+     "inputs": {"base": {"source": "snapshot-delta.md", "block": 1, "sha256": "ff709bf94a89532f5b3e2542379d2ac37255c2285c11e98896ed9c8c648f3fd4"}},
+     "assertions": [
+      {"command": ["delta-apply", "$base", "$input", "$output"], "exit": 0, "stdout": "Wrote reconstructed document\n", "output_from": "$base", "output_mutations": [{"offset": 24, "before": "14", "after": "15"}], "when": {"openssl": true}},
+      {"command": ["delta-apply", "$base", "$input", "$output"], "exit": 1, "error_code": "provider_unavailable", "output_absent": true, "when": {"openssl": false}}
+     ]},
+    {"id": "DELTA-EDIT-TARGET-DIGEST",
+     "inputs": {"base": {"source": "snapshot-delta.md", "block": 1, "sha256": "ff709bf94a89532f5b3e2542379d2ac37255c2285c11e98896ed9c8c648f3fd4"}},
+     "mutations": [{"offset": 53, "before": "53", "after": "52"}],
+     "assertions": [
+      {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid DeltaDDM list root\n"},
+      {"command": ["delta-apply", "$base", "$input", "$output"], "exit": 1, "error_code": "integrity_failure", "output_absent": true, "when": {"openssl": true}}
      ]},
     {"id": "DELTA-EDIT-REMOVAL", "mutations": [{"offset": 86, "before": "01", "after": "02"}],
      "assertions": [
@@ -533,9 +558,6 @@
   {"id": "STD-NESTED-ACCESS", "profile": "StandardDDM", "version": "1.1", "layout": "nested values", "reason": "CLI returns outer typed payloads. Access to individual nested members is unavailable."},
   {"id": "STD-CANONICAL", "profile": "StandardDDM", "version": "1.1", "layout": "canonical values", "reason": "CLI does not expose canonical byte encoding."},
   {"id": "CNT-AES-AUTHENTICATION", "profile": "ContainerDDM", "version": "1.1", "layout": "AES-256-GCM section", "reason": "CLI cannot supply the fixture key or exercise tamper detection with it."},
-  {"id": "BLOB-CROSS-CHUNK-RANGE", "profile": "BlobDDM", "version": "1.1", "layout": "chunked range access", "reason": "CLI can read chunks by index. Range reads across chunks require the library API."},
-  {"id": "DELTA-EDIT-APPLY", "profile": "DeltaDDM", "version": "1.1", "layout": "persistent edit", "reason": "CLI does not apply a delta to a base or publish snapshots."},
-  {"id": "IMMUTABLE-SNAPSHOT-PUBLISH", "profile": "ImmutableDDM", "version": null, "layout": "snapshot lifecycle", "reason": "The fixture provides a base document. CLI cannot publish or open an immutable snapshot."},
   {"id": "LAZY-BUDGET-AND-METRICS", "profile": "LazyDDM", "version": "1.0/1.1", "layout": "selected reads", "reason": "Early selection on damaged inputs is checked. Deferred I/O and read budgets require another adapter."},
   {"id": "MAPPED-LIFETIME", "profile": "MappedDDM", "version": null, "layout": "mapped file access", "reason": "CLI does not expose an explicitly mapped reader or its buffer lifetime."},
   {"id": "CNT-SECTION-ACCESS", "profile": "ContainerDDM", "version": "1.0", "layout": "mixed profile directory", "reason": "CLI validates known children. The API for selecting a section is unavailable."},
