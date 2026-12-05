@@ -44,7 +44,7 @@ void hex(std::span<const B> bytes) {
     std::cout << '\n';
 }
 
-int write_standard(const std::filesystem::path& output) {
+DocumentResult<std::vector<B>> standard_example() {
     constexpr std::string_view name = "Ali";
     constexpr std::string_view scope = "read";
     constexpr std::array age{B{20}};
@@ -53,7 +53,53 @@ int write_standard(const std::filesystem::path& output) {
         StandardField{2, "age", ValueType::unsigned_integer, age},
         StandardField{3, "scope", ValueType::string, std::as_bytes(std::span{scope})},
     };
-    const auto encoded = encode_standard_fields_v1_1(fields, {}, {1, 1, 2, 1, 2});
+    return encode_standard_fields_v1_1(fields, {}, {1, 1, 2, 1, 2});
+}
+
+DocumentResult<std::vector<B>> packed_example() {
+    constexpr std::array words{
+        std::array{B{10}, B{0}, B{0}}, std::array{B{20}, B{0}, B{0}},
+        std::array{B{0}, B{1}, B{0}}, std::array{B{0}, B{0}, B{1}},
+    };
+    constexpr auto type = ValueType::unsigned_integer;
+    const std::array values{RecordValueInput{type, words[0]}, RecordValueInput{type, words[1]},
+                            RecordValueInput{type, words[2]}, RecordValueInput{type, words[3]}};
+    return encode_sequence(Profile::packed, SequenceLayout::fixed, type, values, {1, 1, 1, 1, 1});
+}
+
+DocumentResult<std::vector<B>> schema_example() {
+    constexpr std::array zero{B{0}, B{0}};
+    const std::array fields{
+        SchemaFieldInput{4, ValueType::unsigned_integer, 2, true},
+        SchemaFieldInput{6, ValueType::string, 0, false, true},
+    };
+    const std::array first{std::optional<RecordValueInput>{},
+                           std::optional{RecordValueInput{ValueType::string, {}}}};
+    const std::array second{std::optional{RecordValueInput{ValueType::unsigned_integer, zero}},
+                            std::optional{RecordValueInput{ValueType::null, {}}}};
+    const std::array rows{RecordInput{first}, RecordInput{second}};
+    return encode_schema_records({7, 1}, fields, rows, SchemaLayout::presence_without_defaults, {1, 1, 1, 1, 1});
+}
+
+DocumentResult<std::vector<B>> container_example(const std::filesystem::path& golden) {
+    std::array<B, 84> bytes{};
+    std::ifstream input(golden, std::ios::binary);
+    if (!input.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size())) ||
+        input.peek() != std::char_traits<char>::eof()) {
+        return DocumentError{DocumentErrorCode::io_error, 0, std::nullopt};
+    }
+    // Child slices come from the independent fixture's known directory,
+    // without opening it with Core to derive the expected layout.
+    const auto body = std::span<const B>(bytes);
+    const std::array sections{
+        ContainerSection{1, 1, true, body.subspan(33, 25)},
+        ContainerSection{2, 3, true, body.subspan(58, 25)},
+        ContainerSection{3, 255, false, body.subspan(83, 1)},
+    };
+    return encode_container(sections, 255);
+}
+
+int write_example(const std::filesystem::path& output, const DocumentResult<std::vector<B>>& encoded) {
     if (const auto* problem = std::get_if<DocumentError>(&encoded)) {
         return error(*problem);
     }
@@ -109,13 +155,24 @@ int lazy_list(const DocumentReader& reader) {
 }  // namespace
 
 int main(int argc, char** argv) {
-    if (argc == 3 && std::string_view(argv[1]) == "write-standard") {
-        return write_standard(argv[2]);
-    }
-    if (argc < 3 || argc > 5) {
+    if (argc < 3 || argc > 4) {
         return 2;
     }
     const std::string_view command = argv[1];
+    if (argc == 3) {
+        if (command == "write-standard") {
+            return write_example(argv[2], standard_example());
+        }
+        if (command == "write-packed") {
+            return write_example(argv[2], packed_example());
+        }
+        if (command == "write-schema") {
+            return write_example(argv[2], schema_example());
+        }
+    }
+    if (argc == 4 && command == "write-container") {
+        return write_example(argv[3], container_example(argv[2]));
+    }
     const auto id = argc >= 4 ? number(argv[3]) : std::optional<std::uint64_t>{};
     if (command == "mapped-field" && id && argc == 4) {
         return mapped_field(argv[2], *id);

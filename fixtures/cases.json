@@ -479,6 +479,9 @@
       {"command": ["element", "$input", "2"], "exit": 0, "stdout": "UINT 3 bytes 00 01 00\n"},
       {"command": ["element", "$input", "3"], "exit": 0, "stdout": "UINT 3 bytes 00 00 01\n"}
      ]},
+    {"id": "PCK-WRITER-INDEPENDENT", "assertions": [
+      {"tool": "adapter", "command": ["write-packed", "$output"], "exit": 0, "output_mutations": [{"offset": 5, "before": "00", "after": "01"}]}
+    ]},
     {"id": "PCK-FIX-TRUNCATED", "mutations": [{"offset": 32, "before": "01", "after": ""}],
      "assertions": [
       {"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}
@@ -518,6 +521,9 @@
       {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid SchemaDDM list root\n"},
       {"command": ["analyze", "$input"], "exit": 0, "stdout": "Version: 1.0\nProfile: SchemaDDM\nRoot: list\nFile bytes: 39\nHeader bytes: 17\nBody bytes: 22\nRoot entries: 2\nMetadata widths (ID/TYPE/LENGTH/REF/OFFSET): 1/1/1/1/1\n"}
      ]},
+    {"id": "SCH-WRITER-INDEPENDENT", "assertions": [
+      {"tool": "adapter", "command": ["write-schema", "$output"], "exit": 0, "output_mutations": [{"offset": 5, "before": "00", "after": "01"}]}
+    ]},
     {"id": "SCH-NULLABLE-TRUNCATED", "mutations": [{"offset": 36, "before": "01", "after": ""}],
      "assertions": [
       {"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}
@@ -533,6 +539,9 @@
     {"id": "CNT-SECTION-ACCESS", "assertions": [
       {"tool": "adapter", "command": ["section-bytes", "$input", "3"], "exit": 0, "stdout": "aa\n"},
       {"tool": "adapter", "command": ["section-bytes", "$input", "4"], "exit": 3}
+    ]},
+    {"id": "CNT-WRITER-INDEPENDENT", "assertions": [
+      {"tool": "adapter", "command": ["write-container", "$input", "$output"], "exit": 0, "output_mutations": [{"offset": 5, "before": "00", "after": "01"}]}
     ]},
     {"id": "CNT-UNKNOWN-REQUIRED", "mutations": [{"offset": 30, "before": "00", "after": "01"}],
      "assertions": [
@@ -708,9 +717,6 @@
  ],
  "not_tested": [
   {"id": "SCH-HYBRID-RECORD", "profile": "SchemaDDM", "version": "1.1", "layout": "dynamic schema fields", "reason": "Independent external fixture and adapter assertions for dynamic record fields remain pending."},
-  {"id": "SCH-REVISION-COMPATIBILITY", "profile": "SchemaDDM", "version": "1.0/1.1", "layout": "schema revision compatibility", "reason": "Independent vectors for migrations across revisions remain pending."},
-  {"id": "PCK-WRITER-INDEPENDENT", "profile": "PackedDDM", "version": "1.0/1.1", "layout": "writer compatibility", "reason": "Repacking to StandardDDM uses the same implementation for reread. An independent consumer is absent."},
-  {"id": "SCH-WRITER-INDEPENDENT", "profile": "SchemaDDM", "version": "1.0/1.1", "layout": "writer compatibility", "reason": "CLI does not expose a schema writer or independent consumer."},
-  {"id": "CNT-WRITER-INDEPENDENT", "profile": "ContainerDDM", "version": "1.0/1.1", "layout": "writer compatibility", "reason": "CLI does not expose a container writer or independent consumer."}
+  {"id": "SCH-REVISION-COMPATIBILITY", "profile": "SchemaDDM", "version": "1.0/1.1", "layout": "schema revision compatibility", "reason": "Independent vectors for migrations across revisions remain pending."}
  ]
 }
