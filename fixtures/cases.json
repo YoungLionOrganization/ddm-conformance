@@ -1,5 +1,5 @@
 {"manifest_version": 1,
- "spec_revision": "741201b4b2b0d17d37f938e7b98ee978e0460f3ba8602b3f6e898c969701f436",
+ "spec_revision": "5c3f9bd5bd292b465cf870d44020af8a689dd7579ca95fa135d83ab44d9c5e2c",
  "vectors": [
   {"source": "standard-field.md", "block": 1, "sha256": "d54a8ea1de85d91fef4804d33976f8bd24c282dc85f999c29ead806919eafce7", "profile": "StandardDDM", "version": "1.0", "layout": "field root", "authority": "BOOTSTRAP-DRAFT.md#bootstrap-and-standardddm-field-root-candidate", "review": "candidate",
    "cases": [
@@ -117,6 +117,7 @@
      "assertions": [
       {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM field root\n"},
       {"command": ["field", "$input", "1"], "exit": 0, "stdout": "RECORD 4 bytes 01 02 01 09\n"},
+      {"command": ["nested-field", "$input", "1", "2"], "exit": 0, "stdout": "UINT 1 bytes 09\n"},
       {"command": ["field", "$input", "3"], "exit": 0, "stdout": "UNION 3 bytes 01 01 01\n"},
       {"command": ["field", "$input", "2"], "exit": 3, "stderr": "Missing field 2\n"}
      ]},
@@ -551,11 +552,125 @@
       {"command": ["record", "$input", "1", "4"], "exit": 0, "stdout": "UINT 3 bytes 00 01 00\n"},
       {"command": ["record", "$input", "1", "6"], "exit": 0, "stdout": "BOOL 1 bytes 01\n"}
      ]}
-   ]}
+   ]},
+  {
+    "source": "list-registry.md",
+    "block": 1,
+    "sha256": "ad86af5055c115d12d2391ec15920614d54c03752012529e1b6790e8abf06c00",
+    "profile": "StandardDDM",
+    "version": "1.1",
+    "layout": "list-root field registry",
+    "authority": "FORMAT-1.1.md#list-root-field-registry",
+    "review": "candidate",
+    "cases": [
+      {
+        "id": "STD-LIST-REGISTRY",
+        "assertions": [
+          {
+            "command": [
+              "validate",
+              "$input"
+            ],
+            "exit": 0,
+            "stdout": "Valid StandardDDM list root\n"
+          },
+          {
+            "command": [
+              "element-field",
+              "$input",
+              "0",
+              "5"
+            ],
+            "exit": 0,
+            "stdout": "STRING 1 bytes 41\n"
+          },
+          {
+            "command": [
+              "element-field",
+              "$input",
+              "0",
+              "9"
+            ],
+            "exit": 0,
+            "stdout": "UINT 2 bytes 00 01\n"
+          },
+          {
+            "command": [
+              "element-field",
+              "$input",
+              "0",
+              "4"
+            ],
+            "exit": 3,
+            "stderr": "Missing nested field 4\n"
+          }
+        ]
+      },
+      {
+        "id": "STD-LIST-REGISTRY-OPTIONAL",
+        "mutations": [
+          {
+            "offset": 19,
+            "before": "01",
+            "after": "00"
+          }
+        ],
+        "assertions": [
+          {
+            "command": [
+              "validate",
+              "$input"
+            ],
+            "exit": 1,
+            "error_code": "invalid_structure"
+          }
+        ]
+      },
+      {
+        "id": "STD-LIST-REGISTRY-VERSION",
+        "mutations": [
+          {
+            "offset": 24,
+            "before": "01",
+            "after": "02"
+          }
+        ],
+        "assertions": [
+          {
+            "command": [
+              "validate",
+              "$input"
+            ],
+            "exit": 1,
+            "stderr": "unsupported_feature at byte 24\n"
+          }
+        ]
+      },
+      {
+        "id": "STD-LIST-REGISTRY-DUPLICATE",
+        "mutations": [
+          {
+            "offset": 30,
+            "before": "09",
+            "after": "05"
+          }
+        ],
+        "assertions": [
+          {
+            "command": [
+              "validate",
+              "$input"
+            ],
+            "exit": 1,
+            "stderr": "invalid_structure at byte 30\n"
+          }
+        ]
+      }
+    ]
+  }
  ],
  "not_tested": [
   {"id": "STD-FEATURE-OPAQUE-API", "profile": "StandardDDM", "version": "1.1", "layout": "feature envelope", "reason": "CLI does not return envelope IDs, payloads or re-encoding evidence."},
-  {"id": "STD-NESTED-ACCESS", "profile": "StandardDDM", "version": "1.1", "layout": "nested values", "reason": "CLI returns outer typed payloads. Access to individual nested members is unavailable."},
   {"id": "STD-CANONICAL", "profile": "StandardDDM", "version": "1.1", "layout": "canonical values", "reason": "CLI does not expose canonical byte encoding."},
   {"id": "CNT-AES-AUTHENTICATION", "profile": "ContainerDDM", "version": "1.1", "layout": "AES-256-GCM section", "reason": "CLI cannot supply the fixture key or exercise tamper detection with it."},
   {"id": "LAZY-BUDGET-AND-METRICS", "profile": "LazyDDM", "version": "1.0/1.1", "layout": "selected reads", "reason": "Early selection on damaged inputs is checked. Deferred I/O and read budgets require another adapter."},
