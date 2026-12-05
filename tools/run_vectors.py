@@ -144,6 +144,8 @@ def main():
     parser.add_argument("--implementation-revision", help="implementation revision to record in the report")
     parser.add_argument("--openssl", action="store_true", help="expect an OpenSSL-enabled build")
     parser.add_argument("--zstd", action="store_true", help="expect a Zstd-enabled build")
+    parser.add_argument("--lz4", action="store_true", help="expect an LZ4-enabled build")
+    parser.add_argument("--deflate", action="store_true", help="expect a zlib-enabled build")
     args = parser.parse_args()
     cli = args.cli.resolve()
     if not cli.is_file():
@@ -153,7 +155,7 @@ def main():
         executable_digest = digest(cli.read_bytes())
     except (OSError, ValueError, KeyError, IndexError) as error:
         parser.error(f"could not load the conformance inputs: {error}")
-    providers = {"openssl": args.openssl, "zstd": args.zstd}
+    providers = {"openssl": args.openssl, "zstd": args.zstd, "lz4": args.lz4, "deflate": args.deflate}
     with tempfile.TemporaryDirectory(prefix="ddm-conformance-") as directory:
         results = [run_case(cli, Path(directory), vector, case, data, inputs, providers)
                    for vector, case, data, inputs in cases]

@@ -1,5 +1,5 @@
 {"manifest_version": 1,
- "spec_revision": "5c3f9bd5bd292b465cf870d44020af8a689dd7579ca95fa135d83ab44d9c5e2c",
+ "spec_revision": "7ca1313b01d8935de598020d2fa7eed26e322d14616eca5e7e1d333039e9733a",
  "vectors": [
   {"source": "standard-field.md", "block": 1, "sha256": "d54a8ea1de85d91fef4804d33976f8bd24c282dc85f999c29ead806919eafce7", "profile": "StandardDDM", "version": "1.0", "layout": "field root", "authority": "BOOTSTRAP-DRAFT.md#bootstrap-and-standardddm-field-root-candidate", "review": "candidate",
    "cases": [
@@ -667,7 +667,15 @@
         ]
       }
     ]
-  }
+  },
+  {"source": "blob-codecs.md", "block": 1, "sha256": "e956a6472effdaaefe6bf54bf21d60ec3581f430181bc52647de5c7b4d6f8b19", "profile": "BlobDDM", "version": "1.1", "layout": "LZ4 chunk", "authority": "FORMAT-1.1.md#chunked-blobddm", "review": "candidate", "cases": [
+    {"id": "BLOB-LZ4-DECODE", "assertions": [{"command": ["blob-range", "$input", "7", "2"], "exit": 0, "stdout": "BYTES 2 bytes 38 39\n", "when": {"lz4": true}}, {"command": ["blob-range", "$input", "7", "2"], "exit": 1, "stderr": "provider_unavailable at byte 26\n", "when": {"lz4": false}}]},
+    {"id": "BLOB-LZ4-CRC", "mutations": [{"offset": 49, "before": "00", "after": "01"}], "assertions": [{"command": ["validate", "$input"], "exit": 1, "stderr": "integrity_failure at byte 26\n"}]}
+   ]},
+  {"source": "blob-codecs.md", "block": 2, "sha256": "9b801cd35e89326f22fb6539caede1fb3b4965db1435e59fa0d29027f3e09315", "profile": "BlobDDM", "version": "1.1", "layout": "DEFLATE chunk", "authority": "FORMAT-1.1.md#chunked-blobddm", "review": "candidate", "cases": [
+    {"id": "BLOB-DEFLATE-DECODE", "assertions": [{"command": ["blob-range", "$input", "7", "2"], "exit": 0, "stdout": "BYTES 2 bytes 38 39\n", "when": {"deflate": true}}, {"command": ["blob-range", "$input", "7", "2"], "exit": 1, "stderr": "provider_unavailable at byte 26\n", "when": {"deflate": false}}]},
+    {"id": "BLOB-DEFLATE-CRC", "mutations": [{"offset": 42, "before": "de", "after": "df"}], "assertions": [{"command": ["validate", "$input"], "exit": 1, "stderr": "integrity_failure at byte 26\n"}]}
+   ]}
  ],
  "not_tested": [
   {"id": "STD-FEATURE-OPAQUE-API", "profile": "StandardDDM", "version": "1.1", "layout": "feature envelope", "reason": "CLI does not return envelope IDs, payloads or re-encoding evidence."},
