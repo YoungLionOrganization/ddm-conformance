@@ -1,5 +1,5 @@
 {"manifest_version": 1,
- "spec_revision": "1baab812e2e7f43172e3f0e88537c61f3d0d9bf1efcfd41865f1cf7b8171cf71",
+ "spec_revision": "2873a2e6198dcf3f985b33499889490f9cb316a1a2289ab3f1161ff90f1eb945",
  "vectors": [
   {"source": "standard-field.md", "block": 1, "sha256": "d54a8ea1de85d91fef4804d33976f8bd24c282dc85f999c29ead806919eafce7", "profile": "StandardDDM", "version": "1.0", "layout": "field root", "authority": "BOOTSTRAP-DRAFT.md#bootstrap-and-standardddm-field-root-candidate", "review": "candidate",
    "cases": [
@@ -525,6 +525,7 @@
     {"id": "SCH-WRITER-INDEPENDENT", "assertions": [
       {"tool": "adapter", "command": ["write-schema", "$output"], "exit": 0, "output_mutations": [{"offset": 5, "before": "00", "after": "01"}]}
     ]},
+    {"id": "SCH-REVISION-COMPATIBILITY", "inputs": {"expected": {"source": "schema-revisions.md", "block": 1, "sha256": "b0a3bffc89f814c77441923eddecf297cb01277117f18724348103a3b3c749a5"}}, "assertions": [{"tool": "adapter", "command": ["migrate-nullable-schema", "$input", "$output"], "exit": 0, "output_from": "$expected", "output_mutations": []}, {"command": ["record", "$output", "1", "4"], "exit": 0, "stdout": "UINT 3 bytes 00 00 00\n"}, {"command": ["record", "$output", "1", "6"], "exit": 0, "stdout": "NULL 0 bytes\n"}]},
     {"id": "SCH-NULLABLE-TRUNCATED", "mutations": [{"offset": 36, "before": "01", "after": ""}],
      "assertions": [
       {"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}
@@ -718,10 +719,9 @@
   {"source": "schema-dynamic.md", "block": 1, "sha256": "269b917d43e3be261e7e2f1d6a8f2dbde7736370cd8b643c1b5e085917c098d8", "profile": "SchemaDDM", "version": "1.1", "layout": "inline dynamic fields", "authority": "FORMAT-1.1.md#dynamic-and-opaque-fields", "review": "candidate", "cases": [
     {"id": "SCH-INLINE-DYNAMIC", "assertions": [{"command": ["validate", "$input"], "exit": 0, "stdout": "Valid SchemaDDM list root\n"}, {"command": ["record", "$input", "0", "4"], "exit": 0, "stdout": "UINT 1 bytes 2a\n"}, {"command": ["record", "$input", "1", "4"], "exit": 0, "stdout": "STRING 2 bytes 41 42\n"}]},
     {"id": "SCH-INLINE-DYNAMIC-RECURSIVE", "mutations": [{"offset": 31, "before": "05", "after": "1b"}], "assertions": [{"command": ["record", "$input", "0", "4"], "exit": 0, "stdout": "UINT 1 bytes 2a\n"}, {"command": ["validate", "$input"], "exit": 1, "stderr": "unsupported_feature at byte 31 in field 4\n"}]}
-   ]}
+   ]},
+  {"source": "schema-revisions.md", "block": 2, "sha256": "5e862b31ee9f7f8e51ec0dec4459051173b939c988bcea5f3612f79850ca32e3", "profile": "SchemaDDM", "version": "1.1", "layout": "hybrid presence and capacity", "authority": "FORMAT-1.1.md#schemaddm-mode-12-with-presence-and-capacity", "review": "candidate", "cases": [{"id": "SCH-HYBRID-RECORD", "assertions": [{"command": ["validate", "$input"], "exit": 0, "stdout": "Valid SchemaDDM list root\n"}, {"command": ["record", "$input", "0", "5"], "exit": 0, "stdout": "STRING 2 bytes ce bb\n"}, {"command": ["record", "$input", "1", "5"], "exit": 0, "stdout": "NULL 0 bytes\n"}, {"command": ["record", "$input", "0", "9"], "exit": 3, "stderr": "Missing record field 9\n"}, {"command": ["record", "$input", "1", "9", "--resolved"], "exit": 0, "stdout": "UINT 1 bytes 2a\n"}]}, {"id": "SCH-HYBRID-OFFSET", "mutations": [{"offset": 37, "before": "00", "after": "01"}], "assertions": [{"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}]}, {"id": "SCH-HYBRID-BITMAP", "mutations": [{"offset": 33, "before": "01", "after": "81"}], "assertions": [{"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}]}]}
  ],
  "not_tested": [
-  {"id": "SCH-HYBRID-RECORD", "profile": "SchemaDDM", "version": "1.1", "layout": "dynamic schema fields", "reason": "The corpus checks Mode 5 dynamic fields. The planned general hybrid presence, overflow and layout-revision combination lacks an implementation and fixture."},
-  {"id": "SCH-REVISION-COMPATIBILITY", "profile": "SchemaDDM", "version": "1.0/1.1", "layout": "schema revision compatibility", "reason": "Independent vectors for migrations across revisions remain pending."}
  ]
 }

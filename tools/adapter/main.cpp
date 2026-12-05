@@ -3,6 +3,7 @@
 #include "ddm/blocks.hpp"
 #include "ddm/document.hpp"
 #include "ddm/lazy.hpp"
+#include "ddm/schema.hpp"
 #include "ddm/writer.hpp"
 
 #include <array>
@@ -111,6 +112,20 @@ int write_example(const std::filesystem::path& output, const DocumentResult<std:
     return stream ? 0 : 1;
 }
 
+int migrate_nullable_schema(const std::filesystem::path& source, const std::filesystem::path& output) {
+    const auto opened = DocumentReader::open_file(source);
+    if (const auto* problem = std::get_if<DocumentError>(&opened)) {
+        return error(*problem);
+    }
+    const std::array fields{
+        SchemaFieldInput{6, ValueType::string, 0, false, true},
+        SchemaFieldInput{4, ValueType::unsigned_integer, 3, true},
+        SchemaFieldInput{9, ValueType::boolean, 1, true},
+    };
+    return write_example(output, migrate_schema_records(std::get<DocumentReader>(opened),
+        {7, 2}, fields, SchemaLayout::presence, {1, 1, 1, 1, 1}));
+}
+
 int write_block_manifest(const std::filesystem::path& source, const std::filesystem::path& output) {
     std::array<B, 25> bytes{};
     std::ifstream input(source, std::ios::binary);
@@ -191,6 +206,9 @@ int main(int argc, char** argv) {
     }
     if (argc == 4 && command == "write-container") {
         return write_example(argv[3], container_example(argv[2]));
+    }
+    if (argc == 4 && command == "migrate-nullable-schema") {
+        return migrate_nullable_schema(argv[2], argv[3]);
     }
     if (argc == 4 && command == "write-block-manifest") {
         return write_block_manifest(argv[2], argv[3]);
