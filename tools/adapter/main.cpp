@@ -48,6 +48,23 @@ void hex(std::span<const B> bytes) {
     std::cout << '\n';
 }
 
+DocumentResult<std::vector<B>> custom_canonical(const std::filesystem::path& path) {
+    const auto opened = DocumentReader::open_file(path);
+    if (const auto* problem = std::get_if<DocumentError>(&opened)) {
+        return *problem;
+    }
+    const auto& reader = std::get<DocumentReader>(opened);
+    const auto result = reader.field(1);
+    if (const auto* problem = std::get_if<DocumentError>(&result)) {
+        return *problem;
+    }
+    const auto& field = std::get<std::optional<FieldValue>>(result);
+    if (!field || !reader.type_definition(static_cast<unsigned>(field->type))) {
+        return DocumentError{DocumentErrorCode::invalid_structure, 0, 1};
+    }
+    return reader.canonical_bytes(*field);
+}
+
 DocumentResult<std::vector<B>> standard_example() {
     constexpr std::string_view name = "Ali";
     constexpr std::string_view scope = "read";
@@ -199,6 +216,23 @@ int main(int argc, char** argv) {
         return 2;
     }
     const std::string_view command = argv[1];
+    if ((argc == 3 && command == "custom-canonical") ||
+        (argc == 4 && command == "compare-custom-canonical")) {
+        const auto first = custom_canonical(argv[2]);
+        if (const auto* problem = std::get_if<DocumentError>(&first)) {
+            return error(*problem);
+        }
+        if (argc == 3) {
+            hex(std::get<std::vector<B>>(first));
+        } else {
+            const auto second = custom_canonical(argv[3]);
+            if (const auto* problem = std::get_if<DocumentError>(&second)) {
+                return error(*problem);
+            }
+            std::cout << (std::get<std::vector<B>>(first) == std::get<std::vector<B>>(second) ? "equal\n" : "different\n");
+        }
+        return 0;
+    }
     if (argc == 3) {
         if (command == "write-authenticated-stream") {
             std::istringstream input("proof!");
