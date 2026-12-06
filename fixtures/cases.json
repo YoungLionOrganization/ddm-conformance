@@ -134,6 +134,12 @@
       {"command": ["field", "$input", "3"], "exit": 0, "stdout": "UNION 3 bytes 01 01 01\n"},
       {"command": ["field", "$input", "2"], "exit": 3, "stderr": "Missing field 2\n"}
      ]},
+    {"id": "STD-NEST-REPLACE-UINT", "assertions": [
+      {"tool": "adapter", "command": ["replace-nested-uint", "$input", "$output"], "exit": 0,
+       "output_mutations": [{"offset": 31, "before": "04", "after": "05"}, {"offset": 34, "before": "01", "after": "02"}, {"offset": 35, "before": "09", "after": "00 01"}]},
+      {"command": ["nested-field", "$output", "1", "2"], "exit": 0, "stdout": "UINT 2 bytes 00 01\n"},
+      {"command": ["field", "$output", "3"], "exit": 0, "stdout": "UNION 3 bytes 01 01 01\n"}
+     ]},
     {"id": "STD-NEST-RECORD-FIELD-ID", "mutations": [{"offset": 33, "before": "02", "after": "09"}],
      "assertions": [
       {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}

@@ -228,6 +228,17 @@ int main(int argc, char** argv) {
             return write_example(argv[2], schema_example());
         }
     }
+    if (argc == 4 && command == "replace-nested-uint") {
+        std::array<B, 41> original{};
+        std::ifstream input(argv[2], std::ios::binary);
+        if (!input.read(reinterpret_cast<char*>(original.data()), static_cast<std::streamsize>(original.size())) ||
+            input.peek() != std::char_traits<char>::eof()) {
+            return 2;
+        }
+        constexpr std::array<std::uint64_t, 2> path{1, 2};
+        constexpr std::array replacement{B{0}, B{1}};
+        return write_example(argv[3], replace_standard_record_field(original, path, replacement));
+    }
     if (argc == 4 && command == "write-container") {
         return write_example(argv[3], container_example(argv[2]));
     }
