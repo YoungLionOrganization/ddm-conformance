@@ -396,6 +396,7 @@
       {"command": ["field", "$input", "1"], "exit": 0, "stdout": "UINT 1 bytes 14\n"}
      ]},
     {"id": "IMMUTABLE-BLOCK-MANIFEST", "profile": "ImmutableDDM", "inputs": {"manifest": {"source": "block-manifest.md", "block": 1, "sha256": "63759e4854bc89b4fa2b9d0124815032f4ceb8f95ff3519d6368a7cad7dae7af"}}, "assertions": [{"tool": "adapter", "command": ["write-block-manifest", "$input", "$output"], "exit": 0, "output_from": "$manifest", "output_mutations": [], "when": {"openssl": true}}, {"tool": "adapter", "command": ["write-block-manifest", "$input", "$output"], "exit": 1, "error_code": "provider_unavailable", "output_absent": true, "when": {"openssl": false}}]},
+    {"id": "IMMUTABLE-STREAMED-BLOCK-MANIFEST", "profile": "ImmutableDDM", "inputs": {"manifest": {"source": "block-manifest.md", "block": 1, "sha256": "63759e4854bc89b4fa2b9d0124815032f4ceb8f95ff3519d6368a7cad7dae7af"}}, "assertions": [{"tool": "adapter", "command": ["write-streamed-block-manifest", "$input", "$output"], "exit": 0, "output_from": "$manifest", "output_mutations": [], "when": {"openssl": true}}, {"tool": "adapter", "command": ["write-streamed-block-manifest", "$input", "$output"], "exit": 1, "error_code": "provider_unavailable", "output_absent": true, "when": {"openssl": false}}]},
     {"id": "IMMUTABLE-SNAPSHOT-PUBLISH",
      "assertions": [
       {"command": ["snapshot", "$input", "$output"], "exit": 0, "stdout": "Wrote validated snapshot\n", "output_mutations": []},

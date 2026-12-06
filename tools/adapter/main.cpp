@@ -128,18 +128,22 @@ int migrate_nullable_schema(const std::filesystem::path& source, const std::file
         {7, 2}, fields, SchemaLayout::presence, {1, 1, 1, 1, 1}));
 }
 
-int write_block_manifest(const std::filesystem::path& source, const std::filesystem::path& output) {
-    std::array<B, 25> bytes{};
-    std::ifstream input(source, std::ios::binary);
-    if (!input.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size())) ||
-        input.peek() != std::char_traits<char>::eof()) {
-        return 1;
-    }
+int write_block_manifest(const std::filesystem::path& source, const std::filesystem::path& output,
+                         bool streaming) {
     const auto directory = output.parent_path() / "block-store";
     if (!std::filesystem::create_directory(directory)) {
         return 1;
     }
-    const auto stored = store_block_snapshot(directory, bytes, 8);
+    const auto store_memory = [&]() -> DocumentResult<BlockSnapshot> {
+        std::array<B, 25> bytes{};
+        std::ifstream input(source, std::ios::binary);
+        if (!input.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size())) ||
+            input.peek() != std::char_traits<char>::eof()) {
+            return DocumentError{DocumentErrorCode::io_error, 0, std::nullopt};
+        }
+        return store_block_snapshot(directory, bytes, 8);
+    };
+    const auto stored = streaming ? store_block_snapshot_file(directory, source, 8) : store_memory();
     if (const auto* problem = std::get_if<DocumentError>(&stored)) {
         return error(*problem);
     }
@@ -230,8 +234,8 @@ int main(int argc, char** argv) {
     if (argc == 4 && command == "migrate-nullable-schema") {
         return migrate_nullable_schema(argv[2], argv[3]);
     }
-    if (argc == 4 && command == "write-block-manifest") {
-        return write_block_manifest(argv[2], argv[3]);
+    if (argc == 4 && (command == "write-block-manifest" || command == "write-streamed-block-manifest")) {
+        return write_block_manifest(argv[2], argv[3], command == "write-streamed-block-manifest");
     }
     const auto id = argc >= 4 ? number(argv[3]) : std::optional<std::uint64_t>{};
     if (command == "mapped-field" && id && argc == 4) {

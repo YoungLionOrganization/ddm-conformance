@@ -6,7 +6,8 @@ blocks and a one-byte terminal block. Compute each block ID using
 SHA-256. Prefix the block IDs with byte 0 for the four leaf hashes, then
 hash adjacent pairs prefixed with byte 1 to produce the two subtree
 hashes and the Merkle root. All expected digests were calculated using
-Python hashlib independently of DDM Core.
+Python hashlib independently of DDM Core. The in-memory and file-streaming
+writers are compared separately against the same complete byte sequence.
 
 ```text
 44 44 4D 42 01 00 00 00 08 00 00 00 00 00 00 00
