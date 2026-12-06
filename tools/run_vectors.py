@@ -74,6 +74,61 @@ def load_cases():
     return manifest, digest(raw), cases
 
 
+def verify_authenticated_stream(data, expected):
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    offset = 0
+
+    def take(count):
+        nonlocal offset
+        if count > len(data) - offset:
+            raise ValueError(f"truncated writer output at byte {offset}")
+        offset += count
+        return data[offset - count:offset]
+
+    def number(count):
+        return int.from_bytes(take(count), "little")
+
+    if take(10) != bytes.fromhex("44 44 4d 00 01 01 10 00 01 01"):
+        raise ValueError("unexpected writer bootstrap")
+    width = number(1)
+    if not 1 <= width <= 8 or take(3) != bytes.fromhex("01 01 01"):
+        raise ValueError("unexpected metadata widths or root")
+    if number(2) != 16 + width or number(width) != 0 or number(1) != 13:
+        raise ValueError("wrong header length, registry or mode")
+    count = number(width)
+    identity = take(16)
+    key_id = number(8)
+    if count != len(expected["chunk_sizes"]) or identity.hex() != expected["identity"] or key_id != 9:
+        raise ValueError("wrong chunk count, blob identity or key ID")
+
+    def crc32c(data):
+        crc = 0xFFFFFFFF
+        for byte in data:
+            crc ^= byte
+            for _ in range(8):
+                crc = (crc >> 1) ^ (0x82F63B78 if crc & 1 else 0)
+        return crc ^ 0xFFFFFFFF
+
+    chunks = bytearray()
+    nonces = set()
+    for size in expected["chunk_sizes"]:
+        codec = number(1)
+        stored, logical, crc = number(width), number(width), number(4)
+        if codec != 0 or stored != size or logical != size:
+            raise ValueError("wrong raw chunk codec or extent")
+        nonce, tag, ciphertext = take(12), take(16), take(stored)
+        if nonce in nonces or crc32c(ciphertext) != crc:
+            raise ValueError("duplicate nonce or ciphertext checksum mismatch")
+        nonces.add(nonce)
+        aad = b"DDB1" + identity + bytes([codec])
+        aad += b"".join(value.to_bytes(8, "little") for value in (key_id, count, len(chunks), stored, logical))
+        chunks.extend(AESGCM(bytes(32)).decrypt(nonce, ciphertext + tag, aad))
+
+    if offset != len(data) or chunks.hex() != expected["plaintext"]:
+        raise ValueError("unexpected trailing bytes or plaintext")
+
+
 def check(cli, files, assertion):
     wanted = None
     if "output_mutations" in assertion:
@@ -110,6 +165,16 @@ def check(cli, files, assertion):
                 (index for index, (a, b) in enumerate(zip(actual, wanted)) if a != b),
                 min(len(actual), len(wanted)),
             )
+    if passed and "authenticated_stream" in assertion:
+        try:
+            from cryptography.exceptions import InvalidTag
+        except ImportError as error:
+            return {"expected": assertion, "observed": observed, "error": str(error), "status": "ERROR"}
+        try:
+            verify_authenticated_stream(files["$output"].read_bytes(), assertion["authenticated_stream"])
+        except (OSError, ValueError, InvalidTag) as error:
+            observed["output_error"] = str(error) or "invalid authentication tag"
+            passed = False
     return {"expected": assertion, "observed": observed, "status": "PASS" if passed else "FAIL"}
 
 

@@ -15,3 +15,9 @@ E9 1A 10 11 12 13 14 15 16 17 18 19 1A 1B 0B 21
 73 93 D3 CC B0 59 EE 0D A6 F2 0C CE 5C 10 E6 93
 77 41 18
 ```
+
+The streaming writer case reads a freshly generated document with an
+independent Python decoder. It checks the bootstrap, both raw chunk extents,
+ciphertext CRC32C, nonce uniqueness, AAD, authenticated plaintext and exact
+end of file. The enabled run needs Python's `cryptography` package. The
+disabled run verifies that an unavailable provider does not leave an output.

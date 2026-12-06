@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 #include "ddm/blocks.hpp"
+#include "ddm/blob_stream.hpp"
 #include "ddm/document.hpp"
 #include "ddm/lazy.hpp"
 #include "ddm/schema.hpp"
@@ -11,6 +12,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <string_view>
 
 namespace {
@@ -194,6 +196,24 @@ int main(int argc, char** argv) {
     }
     const std::string_view command = argv[1];
     if (argc == 3) {
+        if (command == "write-authenticated-stream") {
+            std::istringstream input("proof!");
+            std::ofstream output(argv[2], std::ios::binary);
+            if (!output) {
+                return 2;
+            }
+            BlobIdentity identity{};
+            for (std::size_t i = 0; i < identity.size(); ++i) {
+                identity[i] = static_cast<B>(i);
+            }
+            if (const auto problem = write_authenticated_blob_stream(input, output, 6, 3, identity, 9, Aes256Key{})) {
+                output.close();
+                std::filesystem::remove(argv[2]);
+                return error(*problem);
+            }
+            output.close();
+            return output ? 0 : 2;
+        }
         if (command == "write-standard") {
             return write_example(argv[2], standard_example());
         }
