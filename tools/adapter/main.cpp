@@ -11,6 +11,7 @@
 #include <charconv>
 #include <fstream>
 #include <iomanip>
+#include <iterator>
 #include <iostream>
 #include <sstream>
 #include <string_view>
@@ -167,6 +168,44 @@ int write_block_manifest(const std::filesystem::path& source, const std::filesys
     return write_example(output, encode_block_manifest(std::get<BlockSnapshot>(stored)));
 }
 
+std::vector<B> read_example(const std::filesystem::path& source) {
+    std::ifstream input(source, std::ios::binary);
+    const std::vector<char> raw{std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
+    const auto bytes = std::as_bytes(std::span{raw});
+    return {bytes.begin(), bytes.end()};
+}
+
+constexpr SchemaCatalogKey catalog_key{{23, 4}, 8, 1};
+
+int catalog_example(const std::filesystem::path& source, const std::filesystem::path& output, bool write) {
+    const auto directory = source.parent_path() / "schema-store";
+    if (!std::filesystem::create_directory(directory)) {
+        return 2;
+    }
+    const auto entry = directory / "schema-23-4-8-1.ddm";
+    if (write) {
+        if (const auto problem = publish_schema_layout(directory, catalog_key, read_example(source), 255)) {
+            return error(*problem);
+        }
+        return std::filesystem::copy_file(entry, output) ? 0 : 2;
+    }
+    if (!std::filesystem::copy_file(source, entry)) {
+        return 2;
+    }
+    const auto opened = open_schema_layout(directory, catalog_key);
+    if (const auto* problem = std::get_if<DocumentError>(&opened)) {
+        return error(*problem);
+    }
+    const auto& reader = std::get<std::optional<DocumentReader>>(opened);
+    if (!reader) {
+        return 3;
+    }
+    const auto layout = reader->schema_layout();
+    std::cout << layout->logical.id << ' ' << layout->logical.revision << ' '
+              << static_cast<unsigned>(layout->mode) << ' ' << reader->info().entry_count << '\n';
+    return 0;
+}
+
 int mapped_field(const std::filesystem::path& path, std::uint64_t id) {
     std::optional<FieldValueView> view;
     {
@@ -261,6 +300,12 @@ int main(int argc, char** argv) {
         if (command == "write-schema") {
             return write_example(argv[2], schema_example());
         }
+    }
+    if (argc == 3 && command == "open-schema-catalog") {
+        return catalog_example(argv[2], {}, false);
+    }
+    if (argc == 4 && command == "write-schema-catalog") {
+        return catalog_example(argv[2], argv[3], true);
     }
     if (argc == 4 && command == "replace-nested-uint") {
         std::array<B, 41> original{};
