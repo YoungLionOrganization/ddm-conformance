@@ -1,0 +1,28 @@
+{
+  "audit_date": "2026-12-08",
+  "corpus_revision": "7af0324d13546417cd1f9dce33b9e61286b3ecb75cbaa721a3eb154e920e5d37",
+  "spec_revision": "54794b8c401d15a8049cd33d59e1c215915940d66041fa10e52fe4c601215eaf",
+  "core_reference_revision": "20e4b67577734e02938afcfad33efab263c5ca994a61522524470786c1a24185",
+  "manifest_version": 1,
+  "base_vectors": 42,
+  "source_files": 26,
+  "scenario_definitions": 126,
+  "assertion_records": 252,
+  "review_status_counts": {
+    "candidate": 42
+  },
+  "effective_profile_scenario_counts": {
+    "StandardDDM": 51,
+    "SchemaDDM": 24,
+    "PackedDDM": 20,
+    "ContainerDDM": 10,
+    "ImmutableDDM": 2,
+    "DeltaDDM": 4,
+    "LazyDDM": 1,
+    "MappedDDM": 1,
+    "BlobDDM": 13
+  },
+  "new_test_execution": false,
+  "fixture_approval": false,
+  "release_claim": false
+}

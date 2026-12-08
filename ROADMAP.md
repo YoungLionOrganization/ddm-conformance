@@ -1,75 +1,662 @@
-# Conformance roadmap
+# DDM Conformance — Granular Delivery Roadmap
 
-An initial DDM reader must handle all approved layouts of StandardDDM, SchemaDDM and PackedDDM. A passing result for one layout cannot stand in for another. The milestones below are planned. The case identifiers are proposed inventory entries. No binary corpus or run report has been published here.
+Audit baseline: `7af0324d13546417cd1f9dce33b9e61286b3ecb75cbaa721a3eb154e920e5d37` (2026-12-08). Specification pin in manifest: `54794b8c401d15a8049cd33d59e1c215915940d66041fa10e52fe4c601215eaf`. Core engineering baseline: `20e4b67577734e02938afcfad33efab263c5ca994a61522524470786c1a24185`. Architecture: [ARCHITECTURE.md](ARCHITECTURE.md). Decisions: [docs/OPEN-DECISIONS.md](docs/OPEN-DECISIONS.md). Existing worked material: [DESIGN.md](DESIGN.md).
 
-## 1. Establish the fixture contract
+## Rules for agents and maintainers
 
-Each fixture identifies a specification rule and revision, profile and layout revision, operation under test, input bytes, framing context, expected outcome and review status. Record byte order, effective widths, registry or schema dependencies, and resource limits whenever they affect interpretation. Distinguish a complete file from a section body or payload tested with an external descriptor. The first reader claim requires complete-file coverage.
+- Use stable hierarchical IDs and independently checkable leaves; never renumber. Checked means the exact narrow artifact or code behavior is visible in the baseline, not a new run. For section 16, checked specifically means a manifest scenario definition exists, not fixture approval or PASS. Parent status derives from all children; reopen if evidence contradicts it.
+- Before marking a review/test item checked, record exact case ID, spec/corpus/implementation pins, approval or observed result, provider/build context and report link. Candidate, approved, PASS, FAIL, ERROR and NOT_TESTED are different states. No fake test results or release claims.
+- Read the shared [architecture preamble](ARCHITECTURE.md#L1-L41) once, then the linked exact requirement ranges, relevant ancestors, approved spec and fixture; do not load the full file. Run `python3 tools/sync_roadmap_refs.py` after architecture changes; `--check` fails for stale references. IDs are authoritative. Parent links cover only their own text, not descendants.
+- Prioritize 1–5, then existing profiles 6–10, security/compatibility 12–13 and release 14; section 16 inventory informs gaps. Advanced profiles 11 and DB/runtime 15 wait for approved scope. COLOR/UUID/GRADIENT are gated proposals, not current grammar.
 
-An expected value preserves the information that governs equality, including the logical type, arbitrary-precision integer value, field identity, presence, nullability and list order. For a negative case, name the violated rule, expected error category and location when the rule fixes it. Use a positive control with a single specified change so reviewers can see what caused rejection. Independently derive the result and check all lengths, counts and offsets before approving a vector. The reference writer alone cannot establish the expectation.
+## 1. Governance, independence and evidence gates
 
-**Exit evidence.** Publish a manifest revision, candidate and approved case lists, byte digests, rule references and review notes. Link deferred cases to the open decision that prevents approval. The draft header and example IDs stay tied to their original assumptions until the specification resolves them.
+- [ ] 1.1 Repository scope and authority — [Architecture L46–L48](ARCHITECTURE.md#L46-L48)
+  - [x] 1.1.1 Maintain independent fixture repository and contributor rules — baseline definition/artifact observed — [Architecture L50–L54](ARCHITECTURE.md#L50-L54)
+  - [x] 1.1.2 Separate candidate fixtures from approved vectors — baseline definition/artifact observed — [Architecture L56–L60](ARCHITECTURE.md#L56-L60)
+  - [ ] 1.1.3 Define reviewed capability matrix for all versions and 20 profiles — [Architecture L62–L66](ARCHITECTURE.md#L62-L66)
+  - [ ] 1.1.4 Establish independent reviewer and approval workflow — [Architecture L68–L72](ARCHITECTURE.md#L68-L72)
+  - [ ] 1.1.5 Freeze corpus release IDs and supersession policy — [Architecture L74–L78](ARCHITECTURE.md#L74-L78)
+  - [ ] 1.1.6 Maintain open decisions and cross-repository dependencies — [Architecture L80–L84](ARCHITECTURE.md#L80-L84)
+  - [ ] 1.1.7 Enforce scope and release readiness — [Architecture L86–L90](ARCHITECTURE.md#L86-L90)
 
-## 2. Cover every mandatory reader layout
+- [ ] 1.2 Traceable roadmap and working protocol — [Architecture L92–L94](ARCHITECTURE.md#L92-L94)
+  - [x] 1.2.1 Record baseline manifest, repository and spec revisions — baseline definition/artifact observed — [Architecture L96–L100](ARCHITECTURE.md#L96-L100)
+  - [ ] 1.2.2 Maintain requirement-to-case coverage index — [Architecture L102–L106](ARCHITECTURE.md#L102-L106)
+  - [ ] 1.2.3 Automate stale-reference and coverage checks — [Architecture L108–L112](ARCHITECTURE.md#L108-L112)
+  - [ ] 1.2.4 Keep independent atomic commits and evidence history — [Architecture L114–L118](ARCHITECTURE.md#L114-L118)
 
-The inventory separates root framing, element framing and record layout. Rows describe test designs. They do not allocate wire identifiers. Every row needs an accepted and a rejected input plus an independent decode expectation.
+## 2. Fixture corpus and independent oracle
 
-### StandardDDM
+- [ ] 2.1 Manifest schema and reproducibility — [Architecture L124–L126](ARCHITECTURE.md#L124-L126)
+  - [x] 2.1.1 Maintain manifest v1 with source, block, hash, scope and review — baseline definition/artifact observed — [Architecture L128–L132](ARCHITECTURE.md#L128-L132)
+  - [x] 2.1.2 Load Markdown hex blocks and verify SHA-256 — baseline definition/artifact observed — [Architecture L134–L138](ARCHITECTURE.md#L134-L138)
+  - [x] 2.1.3 Apply checked byte mutations with expected original bytes — baseline definition/artifact observed — [Architecture L140–L144](ARCHITECTURE.md#L140-L144)
+  - [x] 2.1.4 Validate unique scenario IDs and auxiliary input names — baseline definition/artifact observed — [Architecture L146–L150](ARCHITECTURE.md#L146-L150)
+  - [ ] 2.1.5 Define strict versioned manifest schema and reject invalid fields — [Architecture L152–L156](ARCHITECTURE.md#L152-L156)
+  - [ ] 2.1.6 Pin fixture revision and governing specification per case — [Architecture L158–L162](ARCHITECTURE.md#L158-L162)
+  - [ ] 2.1.7 Track independent worksheet/provenance and reviewers — [Architecture L164–L168](ARCHITECTURE.md#L164-L168)
+  - [ ] 2.1.8 Materialize exact complete-file, section and payload scope — [Architecture L170–L174](ARCHITECTURE.md#L170-L174)
+  - [ ] 2.1.9 Add generated binary export and immutable artifact hashes — [Architecture L176–L180](ARCHITECTURE.md#L176-L180)
+  - [ ] 2.1.10 Separate semantic expected values from presentation assertions — [Architecture L182–L186](ARCHITECTURE.md#L182-L186)
+  - [ ] 2.1.11 Review malformed single-fault and multi-fault corpus — [Architecture L188–L192](ARCHITECTURE.md#L188-L192)
+  - [ ] 2.1.12 Maintain candidate/approved/deferred/unexecuted inventory — [Architecture L194–L198](ARCHITECTURE.md#L194-L198)
 
-| Case family | Positive evidence | Negative control |
-| --- | --- | --- |
-| STD-FIELD | Decode the registry-typed field root and verify all three typed values in the 61-byte draft example | Remove the last value byte while retaining its length |
-| STD-LIST | Decode a list root using its descriptor and bounded payload | Declare a count that exceeds the available items |
-| STD-MIXED | Decode both bounded sections of a mixed root, including an empty section | Extend one section across the next section boundary |
-| STD-HET | Decode a heterogeneous list with an unsigned integer, a UTF-8 string and a signed integer | End an item before its declared length |
-| STD-VAR | Decode homogeneous variable-width integers from individual lengths and a common type | Truncate a multi-byte element |
-| STD-FIX | Decode homogeneous fixed-width integers with a shared width, including a 3-byte value | Supply fewer bytes than count times width |
-| STD-OFF | Decode an offset-indexed homogeneous list with an empty and a multibyte string | Decrease a later offset |
-| STD-ADAPT | Decode a homogeneous list across blocks of different widths | Give a block a count inconsistent with its framed payload |
-| STD-SEQ | Decode a schema-record sequence through its shared schema | Reference a mandatory schema that cannot be resolved |
+- [ ] 2.2 Oracle tooling and corpus self-tests — [Architecture L200–L202](ARCHITECTURE.md#L200-L202)
+  - [x] 2.2.1 Check exact writer output against independently pinned input mutations — baseline definition/artifact observed — [Architecture L204–L208](ARCHITECTURE.md#L204-L208)
+  - [x] 2.2.2 Verify authenticated writer output with independent AESGCM provider — baseline definition/artifact observed — [Architecture L210–L214](ARCHITECTURE.md#L210-L214)
+  - [ ] 2.2.3 Build independent byte worksheet/reference oracle — [Architecture L216–L220](ARCHITECTURE.md#L216-L220)
+  - [ ] 2.2.4 Add corpus lint and self-test without installed core — [Architecture L222–L226](ARCHITECTURE.md#L222-L226)
+  - [ ] 2.2.5 Add independent canonical and exact numeric oracle — [Architecture L228–L232](ARCHITECTURE.md#L228-L232)
+  - [ ] 2.2.6 Generate metamorphic controls without masking bugs — [Architecture L234–L238](ARCHITECTURE.md#L234-L238)
+  - [ ] 2.2.7 Publish minimized regressions with reproducible seeds — [Architecture L240–L244](ARCHITECTURE.md#L240-L244)
+  - [ ] 2.2.8 Validate profile/layout coverage completeness mechanically — [Architecture L246–L250](ARCHITECTURE.md#L246-L250)
 
-Add nested containers, bounded unknown optional fields, maps with independent key/value descriptors, set uniqueness and position-typed tuples. An ordered mixed layout needs a distinct case if the specification adopts a discriminator. The existing mixed-root case requires separately framed field and list sections. See source sections 8–10 and 15.
+## 3. Runner, adapters and result contracts
 
-### SchemaDDM
+- [ ] 3.1 Runner execution and observed assertions — [Architecture L256–L258](ARCHITECTURE.md#L256-L258)
+  - [x] 3.1.1 Run CLI and adapter assertions in isolated per-case directories — baseline definition/artifact observed — [Architecture L260–L264](ARCHITECTURE.md#L260-L264)
+  - [x] 3.1.2 Capture actual exit, stdout and stderr separately — baseline definition/artifact observed — [Architecture L266–L270](ARCHITECTURE.md#L266-L270)
+  - [x] 3.1.3 Check error category, exact output and absent output — baseline definition/artifact observed — [Architecture L272–L276](ARCHITECTURE.md#L272-L276)
+  - [x] 3.1.4 Select provider-dependent assertion branches — baseline definition/artifact observed — [Architecture L278–L282](ARCHITECTURE.md#L278-L282)
+  - [x] 3.1.5 Record unavailable adapter as NOT_TESTED — baseline definition/artifact observed — [Architecture L284–L288](ARCHITECTURE.md#L284-L288)
+  - [x] 3.1.6 Write JSON summary and per-case results — baseline definition/artifact observed — [Architecture L290–L294](ARCHITECTURE.md#L290-L294)
+  - [ ] 3.1.7 Validate provider matrix and report conditional exclusions — [Architecture L296–L300](ARCHITECTURE.md#L296-L300)
+  - [ ] 3.1.8 Add deterministic case/profile/layout/operation filtering and sharding — [Architecture L302–L306](ARCHITECTURE.md#L302-L306)
+  - [ ] 3.1.9 Add limits for subprocess output, time, memory and temporary storage — [Architecture L308–L312](ARCHITECTURE.md#L308-L312)
+  - [ ] 3.1.10 Harden source/path/output and assertion inputs — [Architecture L314–L318](ARCHITECTURE.md#L314-L318)
+  - [ ] 3.1.11 Distinguish FAIL, ERROR, SKIP and NOT_TESTED at operation and case level — [Architecture L320–L324](ARCHITECTURE.md#L320-L324)
+  - [ ] 3.1.12 Expose independent structured typed-result protocol — [Architecture L326–L330](ARCHITECTURE.md#L326-L330)
+  - [ ] 3.1.13 Add runner self-tests with mock executables and failing inputs — [Architecture L332–L336](ARCHITECTURE.md#L332-L336)
+  - [ ] 3.1.14 Add deterministic parallel execution and safe report merge — [Architecture L338–L342](ARCHITECTURE.md#L338-L342)
 
-| Case family | Positive evidence | Negative control |
-| --- | --- | --- |
-| SCH-FIX | Decode adjacent fixed-width records using schema offsets | Truncate the last record |
-| SCH-VAR | Read a variable-width field followed by another record | Let the first field length cross its record boundary |
-| SCH-TAIL | Read the fixed prefix and locate each variable tail entry | Point an entry outside the bounded tail |
-| SCH-OFF | Resolve offset-indexed fields, including an empty value | Provide an offset outside its data area |
-| SCH-NULL | Distinguish a present null from a present zero or empty value | Truncate the validity bitmap required for the declared field count |
-| SCH-OPT | Decode omitted, explicitly present and defaulted optional fields | Set a presence bit for a value requiring bytes, then omit those bytes |
-| SCH-HYBRID | Resolve a declared dynamic field using its discriminator alongside fixed fields | Use a discriminator outside the field's admitted variants |
-| SCH-VER | Read two physical layout revisions of the same logical schema | Select a required layout revision the reader does not support |
+- [ ] 3.2 Public API adapter and implementation-neutral interoperability — [Architecture L344–L346](ARCHITECTURE.md#L344-L346)
+  - [x] 3.2.1 Build an adapter against installed public package interface — baseline definition/artifact observed — [Architecture L348–L352](ARCHITECTURE.md#L348-L352)
+  - [x] 3.2.2 Expose public canonical, mapped, lazy, writer and schema operations — baseline definition/artifact observed — [Architecture L354–L358](ARCHITECTURE.md#L354-L358)
+  - [ ] 3.2.3 Complete structured adapter error mapping — [Architecture L360–L364](ARCHITECTURE.md#L360-L364)
+  - [ ] 3.2.4 Define stable neutral adapter protocol and capability handshake — [Architecture L366–L370](ARCHITECTURE.md#L366-L370)
+  - [ ] 3.2.5 Support independent non-C++ implementations — [Architecture L372–L376](ARCHITECTURE.md#L372-L376)
+  - [ ] 3.2.6 Expand adapter operations for schemas, references, migration, budgets and mutation — [Architecture L378–L382](ARCHITECTURE.md#L378-L382)
+  - [ ] 3.2.7 Add adapter coverage for COLOR, UUID and GRADIENT after specification activation — [Architecture L384–L388](ARCHITECTURE.md#L384-L388)
+  - [ ] 3.2.8 Verify public package build/install across supported platforms — [Architecture L390–L394](ARCHITECTURE.md#L390-L394)
 
-Exercise inline length, offset table, fixed capacity and overflow reference for applicable variable fields. Verify bounds at maximum inline capacity, target identity for overflow references, and preservation of schema field IDs across migration. Keep omitted input distinguishable from a default materialized by an application. See source sections 11, 12 and 16.
+## 4. Binary primitives, bootstrap and common failure semantics
 
-### PackedDDM
+- [ ] 4.1 Checked widths, arithmetic and scalar framing — [Architecture L400–L402](ARCHITECTURE.md#L400-L402)
+  - [ ] 4.1.1 Cover all legal independent metadata widths 1–8 bytes — [Architecture L404–L408](ARCHITECTURE.md#L404-L408)
+  - [ ] 4.1.2 Cover count, stride, offset and extent overflow — [Architecture L410–L414](ARCHITECTURE.md#L410-L414)
+  - [ ] 4.1.3 Cover arbitrary-width integer payload versus metadata limits — [Architecture L416–L420](ARCHITECTURE.md#L416-L420)
+  - [ ] 4.1.4 Cover zero-length, trailing and truncated inputs — [Architecture L422–L426](ARCHITECTURE.md#L422-L426)
+  - [ ] 4.1.5 Cover metadata width conversion at every recursive context — [Architecture L428–L432](ARCHITECTURE.md#L428-L432)
+  - [ ] 4.1.6 Add independent malformed-input fuzz corpus and arithmetic oracle — [Architecture L434–L438](ARCHITECTURE.md#L434-L438)
 
-| Case family | Positive evidence | Negative control |
-| --- | --- | --- |
-| PCK-FIX | Read all four 3-byte integers and independently index the final element | Truncate the last stride |
-| PCK-VAR | Decode successive 1-, 2- and 3-byte values with one element type | Declare a final length larger than the remaining section |
-| PCK-ADAPT | Decode a boundary pair on opposite sides of a block-width change | Let a block payload end before its declared element count |
-| PCK-REC | Index the second fixed record and check each field using schema offsets | Use a required field extent that exceeds the record stride |
+- [ ] 4.2 Bootstrap, feature negotiation and capability gates — [Architecture L440–L442](ARCHITECTURE.md#L440-L442)
+  - [ ] 4.2.1 Cover magic, versions, profile/root combinations and header extent — [Architecture L444–L448](ARCHITECTURE.md#L444-L448)
+  - [ ] 4.2.2 Cover required/optional unknown feature envelope boundaries — [Architecture L450–L454](ARCHITECTURE.md#L450-L454)
+  - [ ] 4.2.3 Cover new producer/old reader negotiation for proposed types and profiles — [Architecture L456–L460](ARCHITECTURE.md#L456-L460)
+  - [ ] 4.2.4 Cover large header, extended metadata/profile and directory decisions — [Architecture L462–L466](ARCHITECTURE.md#L462-L466)
+  - [ ] 4.2.5 Verify resource budget and error taxonomy across all profiles — [Architecture L468–L472](ARCHITECTURE.md#L468-L472)
+  - [ ] 4.2.6 Cover operation-wide allocation accounting and cancellation — [Architecture L474–L478](ARCHITECTURE.md#L474-L478)
 
-Verify count zero when allowed, exact-end access, non-native widths and checked count/stride arithmetic. For random access, compare an indexed read with the same element in an independent full decode. See source section 17.
+## 5. Logical values, registries, schemas and identity
 
-**Exit evidence.** Map every layout rule to reviewed complete-file case IDs, positive and negative results, and a reader build. Report successes, failures and missing evidence separately for each profile. A missing required layout keeps that profile claim open. ContainerDDM and mixed-profile file claims depend on a separate decision.
+- [ ] 5.1 Scalar, compound and canonical value oracle — [Architecture L484–L486](ARCHITECTURE.md#L484-L486)
+  - [ ] 5.1.1 Cover NULL, MISSING, false, zero and empty in all relevant contexts — [Architecture L488–L492](ARCHITECTURE.md#L488-L492)
+  - [ ] 5.1.2 Cover UTF-8 and byte strings comprehensively — [Architecture L494–L498](ARCHITECTURE.md#L494-L498)
+  - [ ] 5.1.3 Cover INT/UINT, DECIMAL and FLOAT exact boundaries — [Architecture L500–L504](ARCHITECTURE.md#L500-L504)
+  - [ ] 5.1.4 Cover timestamp/duration units and precision — [Architecture L506–L510](ARCHITECTURE.md#L506-L510)
+  - [ ] 5.1.5 Cover heterogeneous nested records, lists, tuples, unions, maps and sets — [Architecture L512–L516](ARCHITECTURE.md#L512-L516)
+  - [ ] 5.1.6 Cover canonical equality and hash across storage layouts — [Architecture L518–L522](ARCHITECTURE.md#L518-L522)
+  - [ ] 5.1.7 Cover custom compound canonical identities and cyclic references — [Architecture L524–L528](ARCHITECTURE.md#L524-L528)
 
-## 3. Freeze compatibility expectations
+- [ ] 5.2 Registry, schema and reference contracts — [Architecture L530–L532](ARCHITECTURE.md#L530-L532)
+  - [ ] 5.2.1 Cover field and custom type registries, widths and scope — [Architecture L534–L538](ARCHITECTURE.md#L534-L538)
+  - [ ] 5.2.2 Cover schema catalog logical/layout revision distinction — [Architecture L540–L544](ARCHITECTURE.md#L540-L544)
+  - [ ] 5.2.3 Cover schema constraints and lossless migration — [Architecture L546–L550](ARCHITECTURE.md#L546-L550)
+  - [ ] 5.2.4 Cover stable object identity, relocation and generations — [Architecture L552–L556](ARCHITECTURE.md#L552-L556)
+  - [ ] 5.2.5 Cover cross-container and external reference boundaries — [Architecture L558–L562](ARCHITECTURE.md#L558-L562)
+  - [ ] 5.2.6 Cover registry/descriptor resource limits and malicious cycles — [Architecture L564–L568](ARCHITECTURE.md#L564-L568)
 
-Build a reader-by-producer matrix for each supported specification, profile and physical layout revision. Include old producer/new reader and new producer/old reader cases. State what each reader declares for its schema, encodings, optional features and resource limits. Test a framed optional extension between known values to prove that the following value remains readable. Change the feature to required and expect rejection by a reader that lacks it. Give an unknown optional type an opaque preservation expectation only where the specification permits it.
+- [ ] 5.3 COLOR candidate independent conformance — [Architecture L570–L572](ARCHITECTURE.md#L570-L572)
+  - [ ] 5.3.1 Freeze independent format-ID and descriptor width fixtures — [Architecture L574–L578](ARCHITECTURE.md#L574-L578)
+  - [ ] 5.3.2 Verify full existing LENGTH_WIDTH slot is format selector only for COLOR — [Architecture L580–L584](ARCHITECTURE.md#L580-L584)
+  - [ ] 5.3.3 Verify dynamic and fixed context negotiation and safe skipping — [Architecture L586–L590](ARCHITECTURE.md#L586-L590)
+  - [ ] 5.3.4 Verify bit-exact COLOR and context through generic access and re-encoding — [Architecture L592–L596](ARCHITECTURE.md#L592-L596)
+  - [ ] 5.3.5 Verify conversion separately with independent color-space oracle — [Architecture L598–L602](ARCHITECTURE.md#L598-L602)
+  - [ ] 5.3.6 Verify private memory modes and public API equivalence — [Architecture L604–L608](ARCHITECTURE.md#L604-L608)
+  - [ ] 5.3.7 Benchmark millions per format and mixed cardinalities separately — [Architecture L610–L614](ARCHITECTURE.md#L610-L614)
 
-For a converter, check unknown-field retention, identity and exact opaque payload bytes where preservation is required. For canonical writer checks, compare exact bytes only against an approved canonical rule. For ordinary reader/writer interoperability, compare typed values. A passing same-implementation round trip is insufficient evidence for an independent reader claim. Keep writer scope open until the specification resolves it.
+- [ ] 5.4 UUID candidate independent conformance — [Architecture L616–L618](ARCHITECTURE.md#L616-L618)
+  - [ ] 5.4.1 Freeze RFC 9562 octet order and exact 16-byte LEN vectors — [Architecture L620–L624](ARCHITECTURE.md#L620-L624)
+  - [ ] 5.4.2 Verify generic/nested/schema/packed/dynamic UUID context and legacy rejection — [Architecture L626–L630](ARCHITECTURE.md#L626-L630)
+  - [ ] 5.4.3 Verify text/GUID adapters and variant/version extraction — [Architecture L632–L636](ARCHITECTURE.md#L632-L636)
+  - [ ] 5.4.4 Verify typed equality/hash/order and MAP/SET keys — [Architecture L638–L642](ARCHITECTURE.md#L638-L642)
+  - [ ] 5.4.5 Verify optional generation and provider-disabled behavior — [Architecture L644–L648](ARCHITECTURE.md#L644-L648)
+  - [ ] 5.4.6 Verify packed/prefix/constant-bit/palette modes and benchmarks — [Architecture L650–L654](ARCHITECTURE.md#L650-L654)
 
-**Exit evidence.** Publish each direction, case, expected outcome, observed outcome and applicable version combination. Record an unsupported required revision as successful rejection only when rejection is the case's expected result.
+- [ ] 5.5 GRADIENT candidate independent conformance — [Architecture L656–L658](ARCHITECTURE.md#L656-L658)
+  - [ ] 5.5.1 Freeze candidate type and existing tuple/list body grammar — [Architecture L660–L664](ARCHITECTURE.md#L660-L664)
+  - [ ] 5.5.2 Verify all approved geometry, coordinate and spread modes — [Architecture L666–L670](ARCHITECTURE.md#L666-L670)
+  - [ ] 5.5.3 Verify exact ordered positions, duplicates, hints and source colors — [Architecture L672–L676](ARCHITECTURE.md#L672-L676)
+  - [ ] 5.5.4 Verify independent analytical evaluation oracle — [Architecture L678–L682](ARCHITECTURE.md#L678-L682)
+  - [ ] 5.5.5 Verify generic access, migration and exact structural/canonical identity — [Architecture L684–L688](ARCHITECTURE.md#L684-L688)
+  - [ ] 5.5.6 Verify flat arenas/shared ramps and bounded cache — [Architecture L690–L694](ARCHITECTURE.md#L690-L694)
 
-## 4. Publish reproducible evidence
+## 6. StandardDDM profile coverage
 
-A run report identifies the fixture release and digest, specification revision, implementation commit, platform, build settings, adapter version, configured limits and invocation. Record a case ID and actual result for each attempted operation. Distinguish a passed assertion, a failed assertion, an unexpected process exit, a skipped case and an unexecuted case. Attach stable result links, the reviewer and open incompatibilities to the milestone.
+- [ ] 6.1 Field roots, list roots and mixed framing — [Architecture L700–L702](ARCHITECTURE.md#L700-L702)
+  - [ ] 6.1.1 Complete field registry and repeated TYPE omission cases — [Architecture L704–L708](ARCHITECTURE.md#L704-L708)
+  - [ ] 6.1.2 Complete heterogeneous and homogeneous variable/fixed list coverage — [Architecture L710–L714](ARCHITECTURE.md#L710-L714)
+  - [ ] 6.1.3 Complete offset-indexed nullable sequences — [Architecture L716–L720](ARCHITECTURE.md#L716-L720)
+  - [ ] 6.1.4 Complete block-adaptive and shared-schema list cases — [Architecture L722–L726](ARCHITECTURE.md#L722-L726)
+  - [ ] 6.1.5 Complete mixed-root and nested compound coverage — [Architecture L728–L732](ARCHITECTURE.md#L728-L732)
+  - [ ] 6.1.6 Complete dynamic/opaque, registry and feature preservation — [Architecture L734–L738](ARCHITECTURE.md#L734-L738)
+  - [ ] 6.1.7 Cover mutable field/list operations, growth and streaming writer — [Architecture L740–L744](ARCHITECTURE.md#L740-L744)
+  - [ ] 6.1.8 Approve StandardDDM layout and operation matrix — [Architecture L746–L750](ARCHITECTURE.md#L746-L750)
 
-Retain minimized regression inputs from defensive fuzz testing with the seed, fixture revision and affected component. Link database recovery results to the durability policy, interruption boundary and expected committed state. Runtime evidence must identify its verifier and instruction/budget settings. Report those component results independently of binary profile acceptance. Benchmark records identify the data, hardware, measurement method and units separately from conformance results.
+## 7. SchemaDDM profile coverage
 
-**Exit evidence.** A reviewer can obtain the pinned input and implementation, rerun the recorded command and explain any differences. A release summary links the three reader results, writer scope if defined, compatibility matrix and outstanding issues. Link prerequisite milestones in the pull request when later results depend on earlier grammar or corpus decisions.
+- [ ] 7.1 Physical record layouts and evolution — [Architecture L756–L758](ARCHITECTURE.md#L756-L758)
+  - [ ] 7.1.1 Complete fixed-width and inline variable record coverage — [Architecture L760–L764](ARCHITECTURE.md#L760-L764)
+  - [ ] 7.1.2 Complete fixed-prefix offset-tail and offset-indexed layouts — [Architecture L766–L770](ARCHITECTURE.md#L766-L770)
+  - [ ] 7.1.3 Complete nullable/optional/default presence and validity cases — [Architecture L772–L776](ARCHITECTURE.md#L772-L776)
+  - [ ] 7.1.4 Complete capacity slot and overflow reference layouts — [Architecture L778–L782](ARCHITECTURE.md#L778-L782)
+  - [ ] 7.1.5 Complete hybrid and dynamic schema layouts — [Architecture L784–L788](ARCHITECTURE.md#L784-L788)
+  - [ ] 7.1.6 Complete logical and physical schema revision/cross-layout migration — [Architecture L790–L794](ARCHITECTURE.md#L790-L794)
+  - [ ] 7.1.7 Cover schema catalog constraints and mixed physical layouts — [Architecture L796–L800](ARCHITECTURE.md#L796-L800)
+  - [ ] 7.1.8 Approve SchemaDDM complete reader and writer matrix — [Architecture L802–L806](ARCHITECTURE.md#L802-L806)
+
+## 8. PackedDDM profile coverage
+
+- [ ] 8.1 Packed sequences, records and encodings — [Architecture L812–L814](ARCHITECTURE.md#L812-L814)
+  - [ ] 8.1.1 Complete fixed and variable width sequences — [Architecture L816–L820](ARCHITECTURE.md#L816-L820)
+  - [ ] 8.1.2 Complete block-adaptive lists and fixed record arrays — [Architecture L822–L826](ARCHITECTURE.md#L822-L826)
+  - [ ] 8.1.3 Complete RLE and dictionary encodings — [Architecture L828–L832](ARCHITECTURE.md#L828-L832)
+  - [ ] 8.1.4 Complete bit packing across arbitrary approved widths — [Architecture L834–L838](ARCHITECTURE.md#L834-L838)
+  - [ ] 8.1.5 Cover frame-of-reference, delta and width-table encoding — [Architecture L840–L844](ARCHITECTURE.md#L840-L844)
+  - [ ] 8.1.6 Cover optimizer lossless repack, selection and fallback — [Architecture L846–L850](ARCHITECTURE.md#L846-L850)
+  - [ ] 8.1.7 Approve PackedDDM layout and operation coverage — [Architecture L852–L856](ARCHITECTURE.md#L852-L856)
+
+## 9. ContainerDDM profile coverage
+
+- [ ] 9.1 Mixed profile directory and section boundaries — [Architecture L862–L864](ARCHITECTURE.md#L862-L864)
+  - [ ] 9.1.1 Complete Standard/Schema/Packed mixed file matrix — [Architecture L866–L870](ARCHITECTURE.md#L866-L870)
+  - [ ] 9.1.2 Cover directory range, order, gaps, duplicate IDs and unsupported required children — [Architecture L872–L876](ARCHITECTURE.md#L872-L876)
+  - [ ] 9.1.3 Cover child-local width/schema/registry overrides and identity — [Architecture L878–L882](ARCHITECTURE.md#L878-L882)
+  - [ ] 9.1.4 Cover encrypted/compressed/opaque section combinations — [Architecture L884–L888](ARCHITECTURE.md#L884-L888)
+  - [ ] 9.1.5 Cover insert/replace/remove/reorder and writer exact bytes — [Architecture L890–L894](ARCHITECTURE.md#L890-L894)
+  - [ ] 9.1.6 Approve ContainerDDM mixed and transform scope — [Architecture L896–L900](ARCHITECTURE.md#L896-L900)
+
+## 10. Storage and access profiles
+
+- [ ] 10.1 ImmutableDDM — snapshots and block identity — [Architecture L906–L908](ARCHITECTURE.md#L906-L908)
+  - [ ] 10.1.1 Complete block manifest, SHA-256 identity and Merkle verification — [Architecture L910–L914](ARCHITECTURE.md#L910-L914)
+  - [ ] 10.1.2 Cover streaming capture and restore with budgets — [Architecture L916–L920](ARCHITECTURE.md#L916-L920)
+  - [ ] 10.1.3 Cover snapshot naming, catalog, retention, pins and GC — [Architecture L922–L926](ARCHITECTURE.md#L922-L926)
+  - [ ] 10.1.4 Approve immutable scope and separate crash evidence — [Architecture L928–L932](ARCHITECTURE.md#L928-L932)
+
+- [ ] 10.2 DeltaDDM — physical and semantic revisions — [Architecture L934–L936](ARCHITECTURE.md#L934-L936)
+  - [ ] 10.2.1 Complete physical edit framing and exact application — [Architecture L938–L942](ARCHITECTURE.md#L938-L942)
+  - [ ] 10.2.2 Cover streamed generation/application and compaction — [Architecture L944–L948](ARCHITECTURE.md#L944-L948)
+  - [ ] 10.2.3 Cover persistent semantic patch paths and guards — [Architecture L950–L954](ARCHITECTURE.md#L950-L954)
+  - [ ] 10.2.4 Cover delta catalogs, snapshot chain identity and compatibility — [Architecture L956–L960](ARCHITECTURE.md#L956-L960)
+  - [ ] 10.2.5 Approve DeltaDDM claim by physical/semantic operation — [Architecture L962–L966](ARCHITECTURE.md#L962-L966)
+
+- [ ] 10.3 LazyDDM — bounded access — [Architecture L968–L970](ARCHITECTURE.md#L968-L970)
+  - [ ] 10.3.1 Complete independent lazy lookup and full-validation distinction — [Architecture L972–L976](ARCHITECTURE.md#L972-L976)
+  - [ ] 10.3.2 Cover cache budgets, hits, eviction, prefetch and read metrics — [Architecture L978–L982](ARCHITECTURE.md#L978-L982)
+  - [ ] 10.3.3 Cover section cache, streaming iterators and reference resolution — [Architecture L984–L988](ARCHITECTURE.md#L984-L988)
+  - [ ] 10.3.4 Approve lazy access scope with observed metrics — [Architecture L990–L994](ARCHITECTURE.md#L990-L994)
+
+- [ ] 10.4 MappedDDM — backing lifetime — [Architecture L996–L998](ARCHITECTURE.md#L996-L998)
+  - [ ] 10.4.1 Complete retained mapped view lifetime matrix — [Architecture L1000–L1004](ARCHITECTURE.md#L1000-L1004)
+  - [ ] 10.4.2 Cover writable private snapshots, resize and staged publication — [Architecture L1006–L1010](ARCHITECTURE.md#L1006-L1010)
+  - [ ] 10.4.3 Cover offset/alignment, mapping failures and resource limits — [Architecture L1012–L1016](ARCHITECTURE.md#L1012-L1016)
+  - [ ] 10.4.4 Approve mapped scope and separate OS-dependent evidence — [Architecture L1018–L1022](ARCHITECTURE.md#L1018-L1022)
+
+- [ ] 10.5 BlobDDM — ranges, codecs and authenticated chunks — [Architecture L1024–L1026](ARCHITECTURE.md#L1024-L1026)
+  - [ ] 10.5.1 Complete raw chunk directory and logical-range access — [Architecture L1028–L1032](ARCHITECTURE.md#L1028-L1032)
+  - [ ] 10.5.2 Complete Zstd/LZ4/DEFLATE provider matrix and expansion caps — [Architecture L1034–L1038](ARCHITECTURE.md#L1034-L1038)
+  - [ ] 10.5.3 Complete authenticated chunk identity, placement and writer verification — [Architecture L1040–L1044](ARCHITECTURE.md#L1040-L1044)
+  - [ ] 10.5.4 Cover partial mutation, rechunking, encrypted reuse and key rotation — [Architecture L1046–L1050](ARCHITECTURE.md#L1046-L1050)
+  - [ ] 10.5.5 Approve BlobDDM per codec/auth/mutation scope — [Architecture L1052–L1056](ARCHITECTURE.md#L1052-L1056)
+
+## 11. Advanced profile conformance — eleven future profiles
+
+- [ ] 11.1 RowPageDDM — independent future coverage — [Architecture L1062–L1064](ARCHITECTURE.md#L1062-L1064)
+  - [ ] 11.1.1 Approve versioned RowPageDDM grammar and independent worksheet — [Architecture L1066–L1070](ARCHITECTURE.md#L1066-L1070)
+  - [ ] 11.1.2 Create complete-file positive reader and indexed access vectors — [Architecture L1072–L1076](ARCHITECTURE.md#L1072-L1076)
+  - [ ] 11.1.3 Create isolated negative, boundary and resource vectors — [Architecture L1078–L1082](ARCHITECTURE.md#L1078-L1082)
+  - [ ] 11.1.4 Create writer, conversion and mutation evidence where approved — [Architecture L1084–L1088](ARCHITECTURE.md#L1084-L1088)
+  - [ ] 11.1.5 Publish reviewed profile-specific compatibility and execution report — [Architecture L1090–L1094](ARCHITECTURE.md#L1090-L1094)
+
+- [ ] 11.2 ColumnarDDM — independent future coverage — [Architecture L1096–L1098](ARCHITECTURE.md#L1096-L1098)
+  - [ ] 11.2.1 Approve versioned ColumnarDDM grammar and independent worksheet — [Architecture L1100–L1104](ARCHITECTURE.md#L1100-L1104)
+  - [ ] 11.2.2 Create complete-file positive reader and indexed access vectors — [Architecture L1106–L1110](ARCHITECTURE.md#L1106-L1110)
+  - [ ] 11.2.3 Create isolated negative, boundary and resource vectors — [Architecture L1112–L1116](ARCHITECTURE.md#L1112-L1116)
+  - [ ] 11.2.4 Create writer, conversion and mutation evidence where approved — [Architecture L1118–L1122](ARCHITECTURE.md#L1118-L1122)
+  - [ ] 11.2.5 Publish reviewed profile-specific compatibility and execution report — [Architecture L1124–L1128](ARCHITECTURE.md#L1124-L1128)
+
+- [ ] 11.3 KeyValueDDM — independent future coverage — [Architecture L1130–L1132](ARCHITECTURE.md#L1130-L1132)
+  - [ ] 11.3.1 Approve versioned KeyValueDDM grammar and independent worksheet — [Architecture L1134–L1138](ARCHITECTURE.md#L1134-L1138)
+  - [ ] 11.3.2 Create complete-file positive reader and indexed access vectors — [Architecture L1140–L1144](ARCHITECTURE.md#L1140-L1144)
+  - [ ] 11.3.3 Create isolated negative, boundary and resource vectors — [Architecture L1146–L1150](ARCHITECTURE.md#L1146-L1150)
+  - [ ] 11.3.4 Create writer, conversion and mutation evidence where approved — [Architecture L1152–L1156](ARCHITECTURE.md#L1152-L1156)
+  - [ ] 11.3.5 Publish reviewed profile-specific compatibility and execution report — [Architecture L1158–L1162](ARCHITECTURE.md#L1158-L1162)
+
+- [ ] 11.4 IndexDDM — independent future coverage — [Architecture L1164–L1166](ARCHITECTURE.md#L1164-L1166)
+  - [ ] 11.4.1 Approve versioned IndexDDM grammar and independent worksheet — [Architecture L1168–L1172](ARCHITECTURE.md#L1168-L1172)
+  - [ ] 11.4.2 Create complete-file positive reader and indexed access vectors — [Architecture L1174–L1178](ARCHITECTURE.md#L1174-L1178)
+  - [ ] 11.4.3 Create isolated negative, boundary and resource vectors — [Architecture L1180–L1184](ARCHITECTURE.md#L1180-L1184)
+  - [ ] 11.4.4 Create writer, conversion and mutation evidence where approved — [Architecture L1186–L1190](ARCHITECTURE.md#L1186-L1190)
+  - [ ] 11.4.5 Publish reviewed profile-specific compatibility and execution report — [Architecture L1192–L1196](ARCHITECTURE.md#L1192-L1196)
+
+- [ ] 11.5 SortedRunDDM — independent future coverage — [Architecture L1198–L1200](ARCHITECTURE.md#L1198-L1200)
+  - [ ] 11.5.1 Approve versioned SortedRunDDM grammar and independent worksheet — [Architecture L1202–L1206](ARCHITECTURE.md#L1202-L1206)
+  - [ ] 11.5.2 Create complete-file positive reader and indexed access vectors — [Architecture L1208–L1212](ARCHITECTURE.md#L1208-L1212)
+  - [ ] 11.5.3 Create isolated negative, boundary and resource vectors — [Architecture L1214–L1218](ARCHITECTURE.md#L1214-L1218)
+  - [ ] 11.5.4 Create writer, conversion and mutation evidence where approved — [Architecture L1220–L1224](ARCHITECTURE.md#L1220-L1224)
+  - [ ] 11.5.5 Publish reviewed profile-specific compatibility and execution report — [Architecture L1226–L1230](ARCHITECTURE.md#L1226-L1230)
+
+- [ ] 11.6 JournalDDM — independent future coverage — [Architecture L1232–L1234](ARCHITECTURE.md#L1232-L1234)
+  - [ ] 11.6.1 Approve versioned JournalDDM grammar and independent worksheet — [Architecture L1236–L1240](ARCHITECTURE.md#L1236-L1240)
+  - [ ] 11.6.2 Create complete-file positive reader and indexed access vectors — [Architecture L1242–L1246](ARCHITECTURE.md#L1242-L1246)
+  - [ ] 11.6.3 Create isolated negative, boundary and resource vectors — [Architecture L1248–L1252](ARCHITECTURE.md#L1248-L1252)
+  - [ ] 11.6.4 Create writer, conversion and mutation evidence where approved — [Architecture L1254–L1258](ARCHITECTURE.md#L1254-L1258)
+  - [ ] 11.6.5 Publish reviewed profile-specific compatibility and execution report — [Architecture L1260–L1264](ARCHITECTURE.md#L1260-L1264)
+
+- [ ] 11.7 EventDDM — independent future coverage — [Architecture L1266–L1268](ARCHITECTURE.md#L1266-L1268)
+  - [ ] 11.7.1 Approve versioned EventDDM grammar and independent worksheet — [Architecture L1270–L1274](ARCHITECTURE.md#L1270-L1274)
+  - [ ] 11.7.2 Create complete-file positive reader and indexed access vectors — [Architecture L1276–L1280](ARCHITECTURE.md#L1276-L1280)
+  - [ ] 11.7.3 Create isolated negative, boundary and resource vectors — [Architecture L1282–L1286](ARCHITECTURE.md#L1282-L1286)
+  - [ ] 11.7.4 Create writer, conversion and mutation evidence where approved — [Architecture L1288–L1292](ARCHITECTURE.md#L1288-L1292)
+  - [ ] 11.7.5 Publish reviewed profile-specific compatibility and execution report — [Architecture L1294–L1298](ARCHITECTURE.md#L1294-L1298)
+
+- [ ] 11.8 GraphDDM — independent future coverage — [Architecture L1300–L1302](ARCHITECTURE.md#L1300-L1302)
+  - [ ] 11.8.1 Approve versioned GraphDDM grammar and independent worksheet — [Architecture L1304–L1308](ARCHITECTURE.md#L1304-L1308)
+  - [ ] 11.8.2 Create complete-file positive reader and indexed access vectors — [Architecture L1310–L1314](ARCHITECTURE.md#L1310-L1314)
+  - [ ] 11.8.3 Create isolated negative, boundary and resource vectors — [Architecture L1316–L1320](ARCHITECTURE.md#L1316-L1320)
+  - [ ] 11.8.4 Create writer, conversion and mutation evidence where approved — [Architecture L1322–L1326](ARCHITECTURE.md#L1322-L1326)
+  - [ ] 11.8.5 Publish reviewed profile-specific compatibility and execution report — [Architecture L1328–L1332](ARCHITECTURE.md#L1328-L1332)
+
+- [ ] 11.9 SparseDDM — independent future coverage — [Architecture L1334–L1336](ARCHITECTURE.md#L1334-L1336)
+  - [ ] 11.9.1 Approve versioned SparseDDM grammar and independent worksheet — [Architecture L1338–L1342](ARCHITECTURE.md#L1338-L1342)
+  - [ ] 11.9.2 Create complete-file positive reader and indexed access vectors — [Architecture L1344–L1348](ARCHITECTURE.md#L1344-L1348)
+  - [ ] 11.9.3 Create isolated negative, boundary and resource vectors — [Architecture L1350–L1354](ARCHITECTURE.md#L1350-L1354)
+  - [ ] 11.9.4 Create writer, conversion and mutation evidence where approved — [Architecture L1356–L1360](ARCHITECTURE.md#L1356-L1360)
+  - [ ] 11.9.5 Publish reviewed profile-specific compatibility and execution report — [Architecture L1362–L1366](ARCHITECTURE.md#L1362-L1366)
+
+- [ ] 11.10 TimeSeriesDDM — independent future coverage — [Architecture L1368–L1370](ARCHITECTURE.md#L1368-L1370)
+  - [ ] 11.10.1 Approve versioned TimeSeriesDDM grammar and independent worksheet — [Architecture L1372–L1376](ARCHITECTURE.md#L1372-L1376)
+  - [ ] 11.10.2 Create complete-file positive reader and indexed access vectors — [Architecture L1378–L1382](ARCHITECTURE.md#L1378-L1382)
+  - [ ] 11.10.3 Create isolated negative, boundary and resource vectors — [Architecture L1384–L1388](ARCHITECTURE.md#L1384-L1388)
+  - [ ] 11.10.4 Create writer, conversion and mutation evidence where approved — [Architecture L1390–L1394](ARCHITECTURE.md#L1390-L1394)
+  - [ ] 11.10.5 Publish reviewed profile-specific compatibility and execution report — [Architecture L1396–L1400](ARCHITECTURE.md#L1396-L1400)
+
+- [ ] 11.11 TensorDDM — independent future coverage — [Architecture L1402–L1404](ARCHITECTURE.md#L1402-L1404)
+  - [ ] 11.11.1 Approve versioned TensorDDM grammar and independent worksheet — [Architecture L1406–L1410](ARCHITECTURE.md#L1406-L1410)
+  - [ ] 11.11.2 Create complete-file positive reader and indexed access vectors — [Architecture L1412–L1416](ARCHITECTURE.md#L1412-L1416)
+  - [ ] 11.11.3 Create isolated negative, boundary and resource vectors — [Architecture L1418–L1422](ARCHITECTURE.md#L1418-L1422)
+  - [ ] 11.11.4 Create writer, conversion and mutation evidence where approved — [Architecture L1424–L1428](ARCHITECTURE.md#L1424-L1428)
+  - [ ] 11.11.5 Publish reviewed profile-specific compatibility and execution report — [Architecture L1430–L1434](ARCHITECTURE.md#L1430-L1434)
+
+## 12. Security, resource policy and safe publication
+
+- [ ] 12.1 Transforms, integrity and trust — [Architecture L1440–L1442](ARCHITECTURE.md#L1440-L1442)
+  - [ ] 12.1.1 Cover transform composition and stored/logical lengths — [Architecture L1444–L1448](ARCHITECTURE.md#L1444-L1448)
+  - [ ] 12.1.2 Cover cryptographic authentication and AAD binding — [Architecture L1450–L1454](ARCHITECTURE.md#L1450-L1454)
+  - [ ] 12.1.3 Cover integrity and future signatures — [Architecture L1456–L1460](ARCHITECTURE.md#L1456-L1460)
+  - [ ] 12.1.4 Cover malicious input, denial-of-service and parser fault cases — [Architecture L1462–L1466](ARCHITECTURE.md#L1462-L1466)
+  - [ ] 12.1.5 Cover provider disabled and unsupported vs invalid distinctions — [Architecture L1468–L1472](ARCHITECTURE.md#L1468-L1472)
+
+- [ ] 12.2 Atomic output, crash/fault and recovery tests — [Architecture L1474–L1476](ARCHITECTURE.md#L1474-L1476)
+  - [ ] 12.2.1 Cover stage-write failures and unchanged prior output — [Architecture L1478–L1482](ARCHITECTURE.md#L1478-L1482)
+  - [ ] 12.2.2 Cover sync/rename/directory-sync boundaries and platform semantics — [Architecture L1484–L1488](ARCHITECTURE.md#L1484-L1488)
+  - [ ] 12.2.3 Cover concurrent readers, immutable views and atomic revision publication — [Architecture L1490–L1494](ARCHITECTURE.md#L1490-L1494)
+  - [ ] 12.2.4 Publish independent fault-injection reports with exact boundaries — [Architecture L1496–L1500](ARCHITECTURE.md#L1496-L1500)
+
+## 13. Compatibility, tools and interoperable writers
+
+- [ ] 13.1 Compatibility matrix and preservation — [Architecture L1506–L1508](ARCHITECTURE.md#L1506-L1508)
+  - [ ] 13.1.1 Cover old producer/new reader and new producer/old reader — [Architecture L1510–L1514](ARCHITECTURE.md#L1510-L1514)
+  - [ ] 13.1.2 Cover schema and metadata width migration across versions — [Architecture L1516–L1520](ARCHITECTURE.md#L1516-L1520)
+  - [ ] 13.1.3 Cover cross-profile conversion and semantic equivalence — [Architecture L1522–L1526](ARCHITECTURE.md#L1522-L1526)
+  - [ ] 13.1.4 Cover unknown optional feature/type opaque preservation — [Architecture L1528–L1532](ARCHITECTURE.md#L1528-L1532)
+  - [ ] 13.1.5 Publish writer scope and downgrade rules — [Architecture L1534–L1538](ARCHITECTURE.md#L1534-L1538)
+
+- [ ] 13.2 Analyzer, validator and public API contracts — [Architecture L1540–L1542](ARCHITECTURE.md#L1540-L1542)
+  - [ ] 13.2.1 Verify analyzer counts, widths and effective descriptors — [Architecture L1544–L1548](ARCHITECTURE.md#L1544-L1548)
+  - [ ] 13.2.2 Verify on-demand versus full validation and precise error policy — [Architecture L1550–L1554](ARCHITECTURE.md#L1550-L1554)
+  - [ ] 13.2.3 Verify generic field, element, nested, record and traversal APIs — [Architecture L1556–L1560](ARCHITECTURE.md#L1556-L1560)
+  - [ ] 13.2.4 Verify CLI output, exit codes, repacking and writer operations — [Architecture L1562–L1566](ARCHITECTURE.md#L1562-L1566)
+  - [ ] 13.2.5 Verify schema/index/key operations and optional language adapters — [Architecture L1568–L1572](ARCHITECTURE.md#L1568-L1572)
+
+## 14. Test execution, performance and release reports
+
+- [ ] 14.1 Independent corpus release and reproducible reports — [Architecture L1578–L1580](ARCHITECTURE.md#L1578-L1580)
+  - [ ] 14.1.1 Publish reviewed corpus release and spec pin — [Architecture L1582–L1586](ARCHITECTURE.md#L1582-L1586)
+  - [ ] 14.1.2 Upgrade report provenance and per-profile counts — [Architecture L1588–L1592](ARCHITECTURE.md#L1588-L1592)
+  - [ ] 14.1.3 Record all required cases and actual operation outcomes — [Architecture L1594–L1598](ARCHITECTURE.md#L1594-L1598)
+  - [ ] 14.1.4 Validate report schema and release gate fail-closed — [Architecture L1600–L1604](ARCHITECTURE.md#L1600-L1604)
+  - [ ] 14.1.5 Run approved corpus across nine current profiles and provider configurations — [Architecture L1606–L1610](ARCHITECTURE.md#L1606-L1610)
+  - [ ] 14.1.6 Publish first three-profile reader and mixed Container results — [Architecture L1612–L1616](ARCHITECTURE.md#L1612-L1616)
+  - [ ] 14.1.7 Publish current nine-profile release evidence for core v0.1.0 — [Architecture L1618–L1622](ARCHITECTURE.md#L1618-L1622)
+  - [ ] 14.1.8 Add CI for corpus lint, runner self-tests, pinned adapter and matrix — [Architecture L1624–L1628](ARCHITECTURE.md#L1624-L1628)
+  - [ ] 14.1.9 Build release evidence reproducibility and independent rerun procedure — [Architecture L1630–L1634](ARCHITECTURE.md#L1630-L1634)
+
+- [ ] 14.2 Performance, fuzzing and fault evidence — [Architecture L1636–L1638](ARCHITECTURE.md#L1636-L1638)
+  - [ ] 14.2.1 Define workload manifests, seeds, units and baselines — [Architecture L1640–L1644](ARCHITECTURE.md#L1640-L1644)
+  - [ ] 14.2.2 Benchmark shared binary, profile and access workloads — [Architecture L1646–L1650](ARCHITECTURE.md#L1646-L1650)
+  - [ ] 14.2.3 Benchmark COLOR/UUID/GRADIENT private memory and access — [Architecture L1652–L1656](ARCHITECTURE.md#L1652-L1656)
+  - [ ] 14.2.4 Retain minimized fuzz regressions and separate sanitizer reports — [Architecture L1658–L1662](ARCHITECTURE.md#L1658-L1662)
+  - [ ] 14.2.5 Publish performance and fault reports independently of release conformance — [Architecture L1664–L1668](ARCHITECTURE.md#L1664-L1668)
+
+## 15. Database and explicit runtime boundaries
+
+- [ ] 15.1 Function metadata and explicit execution boundary — [Architecture L1674–L1676](ARCHITECTURE.md#L1674-L1676)
+  - [ ] 15.1.1 Cover approved function/reference metadata grammar — [Architecture L1678–L1682](ARCHITECTURE.md#L1678-L1682)
+  - [ ] 15.1.2 Cover explicit verifier/runtime policies separately — [Architecture L1684–L1688](ARCHITECTURE.md#L1684-L1688)
+  - [ ] 15.1.3 Publish runtime test reports independently — [Architecture L1690–L1694](ARCHITECTURE.md#L1690-L1694)
+
+- [ ] 15.2 Database transaction, concurrency and recovery contracts — [Architecture L1696–L1698](ARCHITECTURE.md#L1696-L1698)
+  - [ ] 15.2.1 Cover page/index/key semantics and independent query oracle — [Architecture L1700–L1704](ARCHITECTURE.md#L1700-L1704)
+  - [ ] 15.2.2 Cover WAL/recovery, durability and crash injection — [Architecture L1706–L1710](ARCHITECTURE.md#L1706-L1710)
+  - [ ] 15.2.3 Cover MVCC, concurrent readers/writers and GC — [Architecture L1712–L1716](ARCHITECTURE.md#L1712-L1716)
+  - [ ] 15.2.4 Publish database-specific reports and scope — [Architecture L1718–L1722](ARCHITECTURE.md#L1718-L1722)
+
+## 16. Baseline executable candidate inventory
+
+- [ ] 16.1 StandardDDM 1.0 — field root (standard-field.md block 1) — [Architecture L1728–L1730](ARCHITECTURE.md#L1728-L1730)
+  - [x] 16.1.1 Manifest defines STD-FIELD-001 — baseline definition/artifact observed — [Architecture L1732–L1736](ARCHITECTURE.md#L1732-L1736)
+  - [x] 16.1.2 Manifest defines STD-CANONICAL — baseline definition/artifact observed — [Architecture L1738–L1742](ARCHITECTURE.md#L1738-L1742)
+  - [x] 16.1.3 Manifest defines MAPPED-LIFETIME — baseline definition/artifact observed — [Architecture L1744–L1748](ARCHITECTURE.md#L1744-L1748)
+  - [x] 16.1.4 Manifest defines WRITER-INDEPENDENT — baseline definition/artifact observed — [Architecture L1750–L1754](ARCHITECTURE.md#L1750-L1754)
+  - [x] 16.1.5 Manifest defines STD-FIELD-001-TRUNCATED — baseline definition/artifact observed — [Architecture L1756–L1760](ARCHITECTURE.md#L1756-L1760)
+  - [x] 16.1.6 Manifest defines STD-FIELD-001-UTF8 — baseline definition/artifact observed — [Architecture L1762–L1766](ARCHITECTURE.md#L1762-L1766)
+  - [x] 16.1.7 Manifest defines STD-FIELD-001-TRAILING — baseline definition/artifact observed — [Architecture L1768–L1772](ARCHITECTURE.md#L1768-L1772)
+  - [x] 16.1.8 Manifest defines STD-FIELD-001-CONVERT — baseline definition/artifact observed — [Architecture L1774–L1778](ARCHITECTURE.md#L1774-L1778)
+  - [ ] 16.1.9 Independently review standard-field.md block 1 — [Architecture L1780–L1784](ARCHITECTURE.md#L1780-L1784)
+  - [ ] 16.1.10 Execute reviewed standard-field.md block 1 scenarios and publish evidence — [Architecture L1786–L1790](ARCHITECTURE.md#L1786-L1790)
+
+- [ ] 16.2 StandardDDM 1.0 — heterogeneous list (standard-list.md block 1) — [Architecture L1792–L1794](ARCHITECTURE.md#L1792-L1794)
+  - [x] 16.2.1 Manifest defines STD-HET-001 — baseline definition/artifact observed — [Architecture L1796–L1800](ARCHITECTURE.md#L1796-L1800)
+  - [x] 16.2.2 Manifest defines STD-HET-001-TRUNCATED — baseline definition/artifact observed — [Architecture L1802–L1806](ARCHITECTURE.md#L1802-L1806)
+  - [ ] 16.2.3 Independently review standard-list.md block 1 — [Architecture L1808–L1812](ARCHITECTURE.md#L1808-L1812)
+  - [ ] 16.2.4 Execute reviewed standard-list.md block 1 scenarios and publish evidence — [Architecture L1814–L1818](ARCHITECTURE.md#L1814-L1818)
+
+- [ ] 16.3 StandardDDM 1.0 — variable-width list (standard-list.md block 2) — [Architecture L1820–L1822](ARCHITECTURE.md#L1820-L1822)
+  - [x] 16.3.1 Manifest defines STD-VAR-001 — baseline definition/artifact observed — [Architecture L1824–L1828](ARCHITECTURE.md#L1824-L1828)
+  - [x] 16.3.2 Manifest defines STD-VAR-001-TRUNCATED — baseline definition/artifact observed — [Architecture L1830–L1834](ARCHITECTURE.md#L1830-L1834)
+  - [ ] 16.3.3 Independently review standard-list.md block 2 — [Architecture L1836–L1840](ARCHITECTURE.md#L1836-L1840)
+  - [ ] 16.3.4 Execute reviewed standard-list.md block 2 scenarios and publish evidence — [Architecture L1842–L1846](ARCHITECTURE.md#L1842-L1846)
+
+- [ ] 16.4 StandardDDM 1.0 — fixed-width list (standard-list.md block 3) — [Architecture L1848–L1850](ARCHITECTURE.md#L1848-L1850)
+  - [x] 16.4.1 Manifest defines STD-FIX-001 — baseline definition/artifact observed — [Architecture L1852–L1856](ARCHITECTURE.md#L1852-L1856)
+  - [x] 16.4.2 Manifest defines STD-FIX-001-TRUNCATED — baseline definition/artifact observed — [Architecture L1858–L1862](ARCHITECTURE.md#L1858-L1862)
+  - [ ] 16.4.3 Independently review standard-list.md block 3 — [Architecture L1864–L1868](ARCHITECTURE.md#L1864-L1868)
+  - [ ] 16.4.4 Execute reviewed standard-list.md block 3 scenarios and publish evidence — [Architecture L1870–L1874](ARCHITECTURE.md#L1870-L1874)
+
+- [ ] 16.5 StandardDDM 1.1 — feature envelope (feature-envelopes.md block 1) — [Architecture L1876–L1878](ARCHITECTURE.md#L1876-L1878)
+  - [x] 16.5.1 Manifest defines STD-FEATURE-OPTIONAL — baseline definition/artifact observed — [Architecture L1880–L1884](ARCHITECTURE.md#L1880-L1884)
+  - [x] 16.5.2 Manifest defines STD-FEATURE-OPAQUE-API — baseline definition/artifact observed — [Architecture L1886–L1890](ARCHITECTURE.md#L1886-L1890)
+  - [x] 16.5.3 Manifest defines STD-FEATURE-REQUIRED — baseline definition/artifact observed — [Architecture L1892–L1896](ARCHITECTURE.md#L1892-L1896)
+  - [x] 16.5.4 Manifest defines STD-FEATURE-BOUNDARY — baseline definition/artifact observed — [Architecture L1898–L1902](ARCHITECTURE.md#L1898-L1902)
+  - [x] 16.5.5 Manifest defines STD-FEATURE-LEGACY — baseline definition/artifact observed — [Architecture L1904–L1908](ARCHITECTURE.md#L1904-L1908)
+  - [x] 16.5.6 Manifest defines STD-FEATURE-VERSION — baseline definition/artifact observed — [Architecture L1910–L1914](ARCHITECTURE.md#L1910-L1914)
+  - [ ] 16.5.7 Independently review feature-envelopes.md block 1 — [Architecture L1916–L1920](ARCHITECTURE.md#L1916-L1920)
+  - [ ] 16.5.8 Execute reviewed feature-envelopes.md block 1 scenarios and publish evidence — [Architecture L1922–L1926](ARCHITECTURE.md#L1922-L1926)
+
+- [ ] 16.6 StandardDDM 1.1 — nested list and tuple (nested-values.md block 1) — [Architecture L1928–L1930](ARCHITECTURE.md#L1928-L1930)
+  - [x] 16.6.1 Manifest defines STD-NEST-LIST-TUPLE — baseline definition/artifact observed — [Architecture L1932–L1936](ARCHITECTURE.md#L1932-L1936)
+  - [x] 16.6.2 Manifest defines STD-NEST-TUPLE-BOUNDARY — baseline definition/artifact observed — [Architecture L1938–L1942](ARCHITECTURE.md#L1938-L1942)
+  - [ ] 16.6.3 Independently review nested-values.md block 1 — [Architecture L1944–L1948](ARCHITECTURE.md#L1944-L1948)
+  - [ ] 16.6.4 Execute reviewed nested-values.md block 1 scenarios and publish evidence — [Architecture L1950–L1954](ARCHITECTURE.md#L1950-L1954)
+
+- [ ] 16.7 StandardDDM 1.1 — nested record and union (nested-values.md block 2) — [Architecture L1956–L1958](ARCHITECTURE.md#L1956-L1958)
+  - [x] 16.7.1 Manifest defines STD-NEST-RECORD-UNION — baseline definition/artifact observed — [Architecture L1960–L1964](ARCHITECTURE.md#L1960-L1964)
+  - [x] 16.7.2 Manifest defines STD-NEST-REPLACE-UINT — baseline definition/artifact observed — [Architecture L1966–L1970](ARCHITECTURE.md#L1966-L1970)
+  - [x] 16.7.3 Manifest defines STD-NEST-RECORD-FIELD-ID — baseline definition/artifact observed — [Architecture L1972–L1976](ARCHITECTURE.md#L1972-L1976)
+  - [ ] 16.7.4 Independently review nested-values.md block 2 — [Architecture L1978–L1982](ARCHITECTURE.md#L1978-L1982)
+  - [ ] 16.7.5 Execute reviewed nested-values.md block 2 scenarios and publish evidence — [Architecture L1984–L1988](ARCHITECTURE.md#L1984-L1988)
+
+- [ ] 16.8 StandardDDM 1.1 — map and set (map-set.md block 1) — [Architecture L1990–L1992](ARCHITECTURE.md#L1990-L1992)
+  - [x] 16.8.1 Manifest defines STD-MAP-SET — baseline definition/artifact observed — [Architecture L1994–L1998](ARCHITECTURE.md#L1994-L1998)
+  - [x] 16.8.2 Manifest defines STD-SET-DUPLICATE — baseline definition/artifact observed — [Architecture L2000–L2004](ARCHITECTURE.md#L2000-L2004)
+  - [ ] 16.8.3 Independently review map-set.md block 1 — [Architecture L2006–L2010](ARCHITECTURE.md#L2006-L2010)
+  - [ ] 16.8.4 Execute reviewed map-set.md block 1 scenarios and publish evidence — [Architecture L2012–L2016](ARCHITECTURE.md#L2012-L2016)
+
+- [ ] 16.9 StandardDDM 1.1 — scalar fields (scalar-values.md block 1) — [Architecture L2018–L2020](ARCHITECTURE.md#L2018-L2020)
+  - [x] 16.9.1 Manifest defines STD-SCALARS — baseline definition/artifact observed — [Architecture L2022–L2026](ARCHITECTURE.md#L2022-L2026)
+  - [x] 16.9.2 Manifest defines STD-SCALARS-EMPTY-EXPONENT — baseline definition/artifact observed — [Architecture L2028–L2032](ARCHITECTURE.md#L2028-L2032)
+  - [x] 16.9.3 Manifest defines STD-SCALARS-FLOAT-WIDTH — baseline definition/artifact observed — [Architecture L2034–L2038](ARCHITECTURE.md#L2034-L2038)
+  - [ ] 16.9.4 Independently review scalar-values.md block 1 — [Architecture L2040–L2044](ARCHITECTURE.md#L2040-L2044)
+  - [ ] 16.9.5 Execute reviewed scalar-values.md block 1 scenarios and publish evidence — [Architecture L2046–L2050](ARCHITECTURE.md#L2046-L2050)
+
+- [ ] 16.10 StandardDDM 1.1 — dynamic and opaque fields (dynamic-field.md block 1) — [Architecture L2052–L2054](ARCHITECTURE.md#L2052-L2054)
+  - [x] 16.10.1 Manifest defines STD-DYNAMIC-OPAQUE — baseline definition/artifact observed — [Architecture L2056–L2060](ARCHITECTURE.md#L2056-L2060)
+  - [x] 16.10.2 Manifest defines STD-DYNAMIC-RECURSIVE — baseline definition/artifact observed — [Architecture L2062–L2066](ARCHITECTURE.md#L2062-L2066)
+  - [ ] 16.10.3 Independently review dynamic-field.md block 1 — [Architecture L2068–L2072](ARCHITECTURE.md#L2068-L2072)
+  - [ ] 16.10.4 Execute reviewed dynamic-field.md block 1 scenarios and publish evidence — [Architecture L2074–L2078](ARCHITECTURE.md#L2074-L2078)
+
+- [ ] 16.11 SchemaDDM 1.0 — fixed and inline record (profile-records.md block 1) — [Architecture L2080–L2082](ARCHITECTURE.md#L2080-L2082)
+  - [x] 16.11.1 Manifest defines SCH-INLINE-FRAMING — baseline definition/artifact observed — [Architecture L2084–L2088](ARCHITECTURE.md#L2084-L2088)
+  - [x] 16.11.2 Manifest defines SCH-INLINE-RECORD-BOUNDARY — baseline definition/artifact observed — [Architecture L2090–L2094](ARCHITECTURE.md#L2090-L2094)
+  - [x] 16.11.3 Manifest defines SCH-RECORD-ACCESS — baseline definition/artifact observed — [Architecture L2096–L2100](ARCHITECTURE.md#L2096-L2100)
+  - [ ] 16.11.4 Independently review profile-records.md block 1 — [Architecture L2102–L2106](ARCHITECTURE.md#L2102-L2106)
+  - [ ] 16.11.5 Execute reviewed profile-records.md block 1 scenarios and publish evidence — [Architecture L2108–L2112](ARCHITECTURE.md#L2108-L2112)
+
+- [ ] 16.12 PackedDDM 1.0 — fixed record array (profile-records.md block 2) — [Architecture L2114–L2116](ARCHITECTURE.md#L2114-L2116)
+  - [x] 16.12.1 Manifest defines PCK-RECORD-FRAMING — baseline definition/artifact observed — [Architecture L2118–L2122](ARCHITECTURE.md#L2118-L2122)
+  - [x] 16.12.2 Manifest defines PCK-RECORD-TRUNCATED — baseline definition/artifact observed — [Architecture L2124–L2128](ARCHITECTURE.md#L2124-L2128)
+  - [x] 16.12.3 Manifest defines PCK-RECORD-ACCESS — baseline definition/artifact observed — [Architecture L2130–L2134](ARCHITECTURE.md#L2130-L2134)
+  - [ ] 16.12.4 Independently review profile-records.md block 2 — [Architecture L2136–L2140](ARCHITECTURE.md#L2136-L2140)
+  - [ ] 16.12.5 Execute reviewed profile-records.md block 2 scenarios and publish evidence — [Architecture L2142–L2146](ARCHITECTURE.md#L2142-L2146)
+
+- [ ] 16.13 SchemaDDM 1.1 — nullable optional with defaults (schema-defaults.md block 1) — [Architecture L2148–L2150](ARCHITECTURE.md#L2148-L2150)
+  - [x] 16.13.1 Manifest defines SCH-DEFAULTS-FRAMING — baseline definition/artifact observed — [Architecture L2152–L2156](ARCHITECTURE.md#L2152-L2156)
+  - [x] 16.13.2 Manifest defines SCH-DEFAULTS-REQUIRED — baseline definition/artifact observed — [Architecture L2158–L2162](ARCHITECTURE.md#L2158-L2162)
+  - [x] 16.13.3 Manifest defines SCH-DEFAULT-ACCESS — baseline definition/artifact observed — [Architecture L2164–L2168](ARCHITECTURE.md#L2164-L2168)
+  - [ ] 16.13.4 Independently review schema-defaults.md block 1 — [Architecture L2170–L2174](ARCHITECTURE.md#L2170-L2174)
+  - [ ] 16.13.5 Execute reviewed schema-defaults.md block 1 scenarios and publish evidence — [Architecture L2176–L2180](ARCHITECTURE.md#L2176-L2180)
+
+- [ ] 16.14 SchemaDDM 1.1 — fixed prefix and offset tail (schema-offset-tail.md block 1) — [Architecture L2182–L2184](ARCHITECTURE.md#L2182-L2184)
+  - [x] 16.14.1 Manifest defines SCH-OFFSET-TAIL-FRAMING — baseline definition/artifact observed — [Architecture L2186–L2190](ARCHITECTURE.md#L2186-L2190)
+  - [x] 16.14.2 Manifest defines SCH-OFFSET-TAIL-OUTSIDE — baseline definition/artifact observed — [Architecture L2192–L2196](ARCHITECTURE.md#L2192-L2196)
+  - [ ] 16.14.3 Independently review schema-offset-tail.md block 1 — [Architecture L2198–L2202](ARCHITECTURE.md#L2198-L2202)
+  - [ ] 16.14.4 Execute reviewed schema-offset-tail.md block 1 scenarios and publish evidence — [Architecture L2204–L2208](ARCHITECTURE.md#L2204-L2208)
+
+- [ ] 16.15 SchemaDDM 1.1 — capacity slot with overflow (schema-capacity.md block 1) — [Architecture L2210–L2212](ARCHITECTURE.md#L2210-L2212)
+  - [x] 16.15.1 Manifest defines SCH-CAPACITY-FRAMING — baseline definition/artifact observed — [Architecture L2214–L2218](ARCHITECTURE.md#L2214-L2218)
+  - [x] 16.15.2 Manifest defines SCH-CAPACITY-OVERFLOW-GAP — baseline definition/artifact observed — [Architecture L2220–L2224](ARCHITECTURE.md#L2220-L2224)
+  - [x] 16.15.3 Manifest defines SCH-CAPACITY-PADDING — baseline definition/artifact observed — [Architecture L2226–L2230](ARCHITECTURE.md#L2226-L2230)
+  - [ ] 16.15.4 Independently review schema-capacity.md block 1 — [Architecture L2232–L2236](ARCHITECTURE.md#L2232-L2236)
+  - [ ] 16.15.5 Execute reviewed schema-capacity.md block 1 scenarios and publish evidence — [Architecture L2238–L2242](ARCHITECTURE.md#L2238-L2242)
+
+- [ ] 16.16 PackedDDM 1.1 — run length (packed-rle.md block 1) — [Architecture L2244–L2246](ARCHITECTURE.md#L2244-L2246)
+  - [x] 16.16.1 Manifest defines PCK-RLE — baseline definition/artifact observed — [Architecture L2248–L2252](ARCHITECTURE.md#L2248-L2252)
+  - [x] 16.16.2 Manifest defines PCK-RLE-ZERO — baseline definition/artifact observed — [Architecture L2254–L2258](ARCHITECTURE.md#L2254-L2258)
+  - [x] 16.16.3 Manifest defines PCK-RLE-COUNT — baseline definition/artifact observed — [Architecture L2260–L2264](ARCHITECTURE.md#L2260-L2264)
+  - [x] 16.16.4 Manifest defines PCK-RLE-TRUNCATED — baseline definition/artifact observed — [Architecture L2266–L2270](ARCHITECTURE.md#L2266-L2270)
+  - [ ] 16.16.5 Independently review packed-rle.md block 1 — [Architecture L2272–L2276](ARCHITECTURE.md#L2272-L2276)
+  - [ ] 16.16.6 Execute reviewed packed-rle.md block 1 scenarios and publish evidence — [Architecture L2278–L2282](ARCHITECTURE.md#L2278-L2282)
+
+- [ ] 16.17 PackedDDM 1.1 — bit packed uint (packed-bits.md block 1) — [Architecture L2284–L2286](ARCHITECTURE.md#L2284-L2286)
+  - [x] 16.17.1 Manifest defines PCK-BITS — baseline definition/artifact observed — [Architecture L2288–L2292](ARCHITECTURE.md#L2288-L2292)
+  - [x] 16.17.2 Manifest defines PCK-BITS-PADDING — baseline definition/artifact observed — [Architecture L2294–L2298](ARCHITECTURE.md#L2294-L2298)
+  - [x] 16.17.3 Manifest defines PCK-BITS-TRUNCATED — baseline definition/artifact observed — [Architecture L2300–L2304](ARCHITECTURE.md#L2300-L2304)
+  - [ ] 16.17.4 Independently review packed-bits.md block 1 — [Architecture L2306–L2310](ARCHITECTURE.md#L2306-L2310)
+  - [ ] 16.17.5 Execute reviewed packed-bits.md block 1 scenarios and publish evidence — [Architecture L2312–L2316](ARCHITECTURE.md#L2312-L2316)
+
+- [ ] 16.18 PackedDDM 1.1 — dictionary (packed-dictionary.md block 1) — [Architecture L2318–L2320](ARCHITECTURE.md#L2318-L2320)
+  - [x] 16.18.1 Manifest defines PCK-DICTIONARY — baseline definition/artifact observed — [Architecture L2322–L2326](ARCHITECTURE.md#L2322-L2326)
+  - [x] 16.18.2 Manifest defines PCK-DICTIONARY-INDEX — baseline definition/artifact observed — [Architecture L2328–L2332](ARCHITECTURE.md#L2328-L2332)
+  - [x] 16.18.3 Manifest defines PCK-DICTIONARY-REPACK — baseline definition/artifact observed — [Architecture L2334–L2338](ARCHITECTURE.md#L2334-L2338)
+  - [ ] 16.18.4 Independently review packed-dictionary.md block 1 — [Architecture L2340–L2344](ARCHITECTURE.md#L2340-L2344)
+  - [ ] 16.18.5 Execute reviewed packed-dictionary.md block 1 scenarios and publish evidence — [Architecture L2346–L2350](ARCHITECTURE.md#L2346-L2350)
+
+- [ ] 16.19 BlobDDM 1.1 — raw chunks (blob-chunks.md block 1) — [Architecture L2352–L2354](ARCHITECTURE.md#L2352-L2354)
+  - [x] 16.19.1 Manifest defines BLOB-RAW — baseline definition/artifact observed — [Architecture L2356–L2360](ARCHITECTURE.md#L2356-L2360)
+  - [x] 16.19.2 Manifest defines BLOB-CROSS-CHUNK-RANGE — baseline definition/artifact observed — [Architecture L2362–L2366](ARCHITECTURE.md#L2362-L2366)
+  - [x] 16.19.3 Manifest defines BLOB-RAW-CHECKSUM — baseline definition/artifact observed — [Architecture L2368–L2372](ARCHITECTURE.md#L2368-L2372)
+  - [ ] 16.19.4 Independently review blob-chunks.md block 1 — [Architecture L2374–L2378](ARCHITECTURE.md#L2374-L2378)
+  - [ ] 16.19.5 Execute reviewed blob-chunks.md block 1 scenarios and publish evidence — [Architecture L2380–L2384](ARCHITECTURE.md#L2380-L2384)
+
+- [ ] 16.20 BlobDDM 1.1 — zstd chunks (blob-chunks.md block 2) — [Architecture L2386–L2388](ARCHITECTURE.md#L2386-L2388)
+  - [x] 16.20.1 Manifest defines BLOB-ZSTD-FRAMING — baseline definition/artifact observed — [Architecture L2390–L2394](ARCHITECTURE.md#L2390-L2394)
+  - [x] 16.20.2 Manifest defines BLOB-ZSTD-DECODE — baseline definition/artifact observed — [Architecture L2396–L2400](ARCHITECTURE.md#L2396-L2400)
+  - [x] 16.20.3 Manifest defines BLOB-ZSTD-CHECKSUM — baseline definition/artifact observed — [Architecture L2402–L2406](ARCHITECTURE.md#L2402-L2406)
+  - [ ] 16.20.4 Independently review blob-chunks.md block 2 — [Architecture L2408–L2412](ARCHITECTURE.md#L2408-L2412)
+  - [ ] 16.20.5 Execute reviewed blob-chunks.md block 2 scenarios and publish evidence — [Architecture L2414–L2418](ARCHITECTURE.md#L2414-L2418)
+
+- [ ] 16.21 ContainerDDM 1.1 — AES-256-GCM section (container-encrypted.md block 1) — [Architecture L2420–L2422](ARCHITECTURE.md#L2420-L2422)
+  - [x] 16.21.1 Manifest defines CNT-AES-DIRECTORY — baseline definition/artifact observed — [Architecture L2424–L2428](ARCHITECTURE.md#L2424-L2428)
+  - [x] 16.21.2 Manifest defines CNT-AES-AUTHENTICATION — baseline definition/artifact observed — [Architecture L2430–L2434](ARCHITECTURE.md#L2430-L2434)
+  - [x] 16.21.3 Manifest defines CNT-AES-TAMPER — baseline definition/artifact observed — [Architecture L2436–L2440](ARCHITECTURE.md#L2436-L2440)
+  - [x] 16.21.4 Manifest defines CNT-AES-ACCESS-DENIED — baseline definition/artifact observed — [Architecture L2442–L2446](ARCHITECTURE.md#L2442-L2446)
+  - [ ] 16.21.5 Independently review container-encrypted.md block 1 — [Architecture L2448–L2452](ARCHITECTURE.md#L2448-L2452)
+  - [ ] 16.21.6 Execute reviewed container-encrypted.md block 1 scenarios and publish evidence — [Architecture L2454–L2458](ARCHITECTURE.md#L2454-L2458)
+
+- [ ] 16.22 StandardDDM 1.0 — snapshot base field root (snapshot-delta.md block 1) — [Architecture L2460–L2462](ARCHITECTURE.md#L2460-L2462)
+  - [x] 16.22.1 Manifest defines STD-SNAPSHOT-BASE — baseline definition/artifact observed — [Architecture L2464–L2468](ARCHITECTURE.md#L2464-L2468)
+  - [x] 16.22.2 Manifest defines IMMUTABLE-BLOCK-MANIFEST — baseline definition/artifact observed — [Architecture L2470–L2474](ARCHITECTURE.md#L2470-L2474)
+  - [x] 16.22.3 Manifest defines IMMUTABLE-STREAMED-BLOCK-MANIFEST — baseline definition/artifact observed — [Architecture L2476–L2480](ARCHITECTURE.md#L2476-L2480)
+  - [x] 16.22.4 Manifest defines IMMUTABLE-SNAPSHOT-PUBLISH — baseline definition/artifact observed — [Architecture L2482–L2486](ARCHITECTURE.md#L2482-L2486)
+  - [ ] 16.22.5 Independently review snapshot-delta.md block 1 — [Architecture L2488–L2492](ARCHITECTURE.md#L2488-L2492)
+  - [ ] 16.22.6 Execute reviewed snapshot-delta.md block 1 scenarios and publish evidence — [Architecture L2494–L2498](ARCHITECTURE.md#L2494-L2498)
+
+- [ ] 16.23 DeltaDDM 1.1 — persistent edit (snapshot-delta.md block 2) — [Architecture L2500–L2502](ARCHITECTURE.md#L2500-L2502)
+  - [x] 16.23.1 Manifest defines DELTA-EDIT-FRAMING — baseline definition/artifact observed — [Architecture L2504–L2508](ARCHITECTURE.md#L2504-L2508)
+  - [x] 16.23.2 Manifest defines DELTA-EDIT-APPLY — baseline definition/artifact observed — [Architecture L2510–L2514](ARCHITECTURE.md#L2510-L2514)
+  - [x] 16.23.3 Manifest defines DELTA-EDIT-TARGET-DIGEST — baseline definition/artifact observed — [Architecture L2516–L2520](ARCHITECTURE.md#L2516-L2520)
+  - [x] 16.23.4 Manifest defines DELTA-EDIT-REMOVAL — baseline definition/artifact observed — [Architecture L2522–L2526](ARCHITECTURE.md#L2522-L2526)
+  - [ ] 16.23.5 Independently review snapshot-delta.md block 2 — [Architecture L2528–L2532](ARCHITECTURE.md#L2528-L2532)
+  - [ ] 16.23.6 Execute reviewed snapshot-delta.md block 2 scenarios and publish evidence — [Architecture L2534–L2538](ARCHITECTURE.md#L2534-L2538)
+
+- [ ] 16.24 StandardDDM 1.0 — offset indexed nullable list (complete-layouts.md block 1) — [Architecture L2540–L2542](ARCHITECTURE.md#L2540-L2542)
+  - [x] 16.24.1 Manifest defines STD-OFFSETS — baseline definition/artifact observed — [Architecture L2544–L2548](ARCHITECTURE.md#L2544-L2548)
+  - [x] 16.24.2 Manifest defines STD-OFFSETS-DECREASING — baseline definition/artifact observed — [Architecture L2550–L2554](ARCHITECTURE.md#L2550-L2554)
+  - [ ] 16.24.3 Independently review complete-layouts.md block 1 — [Architecture L2556–L2560](ARCHITECTURE.md#L2556-L2560)
+  - [ ] 16.24.4 Execute reviewed complete-layouts.md block 1 scenarios and publish evidence — [Architecture L2562–L2566](ARCHITECTURE.md#L2562-L2566)
+
+- [ ] 16.25 StandardDDM 1.1 — mixed root (complete-layouts.md block 2) — [Architecture L2568–L2570](ARCHITECTURE.md#L2568-L2570)
+  - [x] 16.25.1 Manifest defines STD-MIXED — baseline definition/artifact observed — [Architecture L2572–L2576](ARCHITECTURE.md#L2572-L2576)
+  - [x] 16.25.2 Manifest defines STD-MIXED-OVERLAP — baseline definition/artifact observed — [Architecture L2578–L2582](ARCHITECTURE.md#L2578-L2582)
+  - [ ] 16.25.3 Independently review complete-layouts.md block 2 — [Architecture L2584–L2588](ARCHITECTURE.md#L2584-L2588)
+  - [ ] 16.25.4 Execute reviewed complete-layouts.md block 2 scenarios and publish evidence — [Architecture L2590–L2594](ARCHITECTURE.md#L2590-L2594)
+
+- [ ] 16.26 PackedDDM 1.0 — variable-width list (complete-layouts.md block 3) — [Architecture L2596–L2598](ARCHITECTURE.md#L2596-L2598)
+  - [x] 16.26.1 Manifest defines PCK-VAR — baseline definition/artifact observed — [Architecture L2600–L2604](ARCHITECTURE.md#L2600-L2604)
+  - [x] 16.26.2 Manifest defines PCK-VAR-TRUNCATED — baseline definition/artifact observed — [Architecture L2606–L2610](ARCHITECTURE.md#L2606-L2610)
+  - [ ] 16.26.3 Independently review complete-layouts.md block 3 — [Architecture L2612–L2616](ARCHITECTURE.md#L2612-L2616)
+  - [ ] 16.26.4 Execute reviewed complete-layouts.md block 3 scenarios and publish evidence — [Architecture L2618–L2622](ARCHITECTURE.md#L2618-L2622)
+
+- [ ] 16.27 PackedDDM 1.0 — fixed-width list (complete-layouts.md block 4) — [Architecture L2624–L2626](ARCHITECTURE.md#L2624-L2626)
+  - [x] 16.27.1 Manifest defines PCK-FIX — baseline definition/artifact observed — [Architecture L2628–L2632](ARCHITECTURE.md#L2628-L2632)
+  - [x] 16.27.2 Manifest defines PCK-WRITER-INDEPENDENT — baseline definition/artifact observed — [Architecture L2634–L2638](ARCHITECTURE.md#L2634-L2638)
+  - [x] 16.27.3 Manifest defines PCK-FIX-TRUNCATED — baseline definition/artifact observed — [Architecture L2640–L2644](ARCHITECTURE.md#L2640-L2644)
+  - [ ] 16.27.4 Independently review complete-layouts.md block 4 — [Architecture L2646–L2650](ARCHITECTURE.md#L2646-L2650)
+  - [ ] 16.27.5 Execute reviewed complete-layouts.md block 4 scenarios and publish evidence — [Architecture L2652–L2656](ARCHITECTURE.md#L2652-L2656)
+
+- [ ] 16.28 PackedDDM 1.0 — block adaptive list (complete-layouts.md block 5) — [Architecture L2658–L2660](ARCHITECTURE.md#L2658-L2660)
+  - [x] 16.28.1 Manifest defines PCK-ADAPT — baseline definition/artifact observed — [Architecture L2662–L2666](ARCHITECTURE.md#L2662-L2666)
+  - [x] 16.28.2 Manifest defines PCK-ADAPT-TRUNCATED — baseline definition/artifact observed — [Architecture L2668–L2672](ARCHITECTURE.md#L2668-L2672)
+  - [ ] 16.28.3 Independently review complete-layouts.md block 5 — [Architecture L2674–L2678](ARCHITECTURE.md#L2674-L2678)
+  - [ ] 16.28.4 Execute reviewed complete-layouts.md block 5 scenarios and publish evidence — [Architecture L2680–L2684](ARCHITECTURE.md#L2680-L2684)
+
+- [ ] 16.29 SchemaDDM 1.0 — fixed record sequence (complete-layouts.md block 6) — [Architecture L2686–L2688](ARCHITECTURE.md#L2686-L2688)
+  - [x] 16.29.1 Manifest defines SCH-FIXED-FRAMING — baseline definition/artifact observed — [Architecture L2690–L2694](ARCHITECTURE.md#L2690-L2694)
+  - [x] 16.29.2 Manifest defines SCH-FIXED-TRUNCATED — baseline definition/artifact observed — [Architecture L2696–L2700](ARCHITECTURE.md#L2696-L2700)
+  - [ ] 16.29.3 Independently review complete-layouts.md block 6 — [Architecture L2702–L2706](ARCHITECTURE.md#L2702-L2706)
+  - [ ] 16.29.4 Execute reviewed complete-layouts.md block 6 scenarios and publish evidence — [Architecture L2708–L2712](ARCHITECTURE.md#L2708-L2712)
+
+- [ ] 16.30 SchemaDDM 1.0 — optional and nullable fields (complete-layouts.md block 7) — [Architecture L2714–L2716](ARCHITECTURE.md#L2714-L2716)
+  - [x] 16.30.1 Manifest defines SCH-NULLABLE-FRAMING — baseline definition/artifact observed — [Architecture L2718–L2722](ARCHITECTURE.md#L2718-L2722)
+  - [x] 16.30.2 Manifest defines SCH-WRITER-INDEPENDENT — baseline definition/artifact observed — [Architecture L2724–L2728](ARCHITECTURE.md#L2724-L2728)
+  - [x] 16.30.3 Manifest defines SCH-REVISION-COMPATIBILITY — baseline definition/artifact observed — [Architecture L2730–L2734](ARCHITECTURE.md#L2730-L2734)
+  - [x] 16.30.4 Manifest defines SCH-NULLABLE-TRUNCATED — baseline definition/artifact observed — [Architecture L2736–L2740](ARCHITECTURE.md#L2736-L2740)
+  - [ ] 16.30.5 Independently review complete-layouts.md block 7 — [Architecture L2742–L2746](ARCHITECTURE.md#L2742-L2746)
+  - [ ] 16.30.6 Execute reviewed complete-layouts.md block 7 scenarios and publish evidence — [Architecture L2748–L2752](ARCHITECTURE.md#L2748-L2752)
+
+- [ ] 16.31 ContainerDDM 1.0 — mixed profile directory (complete-layouts.md block 8) — [Architecture L2754–L2756](ARCHITECTURE.md#L2754-L2756)
+  - [x] 16.31.1 Manifest defines CNT-MIXED — baseline definition/artifact observed — [Architecture L2758–L2762](ARCHITECTURE.md#L2758-L2762)
+  - [x] 16.31.2 Manifest defines CNT-SECTION-ACCESS — baseline definition/artifact observed — [Architecture L2764–L2768](ARCHITECTURE.md#L2764-L2768)
+  - [x] 16.31.3 Manifest defines CNT-WRITER-INDEPENDENT — baseline definition/artifact observed — [Architecture L2770–L2774](ARCHITECTURE.md#L2770-L2774)
+  - [x] 16.31.4 Manifest defines CNT-UNKNOWN-REQUIRED — baseline definition/artifact observed — [Architecture L2776–L2780](ARCHITECTURE.md#L2776-L2780)
+  - [x] 16.31.5 Manifest defines CNT-SECTION-GAP — baseline definition/artifact observed — [Architecture L2782–L2786](ARCHITECTURE.md#L2782-L2786)
+  - [x] 16.31.6 Manifest defines CNT-INVALID-CHILD — baseline definition/artifact observed — [Architecture L2788–L2792](ARCHITECTURE.md#L2788-L2792)
+  - [ ] 16.31.7 Independently review complete-layouts.md block 8 — [Architecture L2794–L2798](ARCHITECTURE.md#L2794-L2798)
+  - [ ] 16.31.8 Execute reviewed complete-layouts.md block 8 scenarios and publish evidence — [Architecture L2800–L2804](ARCHITECTURE.md#L2800-L2804)
+
+- [ ] 16.32 StandardDDM 1.1 — block adaptive list (complete-layouts.md block 9) — [Architecture L2806–L2808](ARCHITECTURE.md#L2806-L2808)
+  - [x] 16.32.1 Manifest defines STD-ADAPT — baseline definition/artifact observed — [Architecture L2810–L2814](ARCHITECTURE.md#L2810-L2814)
+  - [x] 16.32.2 Manifest defines LAZY-BUDGET-AND-METRICS — baseline definition/artifact observed — [Architecture L2816–L2820](ARCHITECTURE.md#L2816-L2820)
+  - [x] 16.32.3 Manifest defines STD-ADAPT-COUNT — baseline definition/artifact observed — [Architecture L2822–L2826](ARCHITECTURE.md#L2822-L2826)
+  - [ ] 16.32.4 Independently review complete-layouts.md block 9 — [Architecture L2828–L2832](ARCHITECTURE.md#L2828-L2832)
+  - [ ] 16.32.5 Execute reviewed complete-layouts.md block 9 scenarios and publish evidence — [Architecture L2834–L2838](ARCHITECTURE.md#L2834-L2838)
+
+- [ ] 16.33 StandardDDM 1.1 — shared-schema records (complete-layouts.md block 10) — [Architecture L2840–L2842](ARCHITECTURE.md#L2840-L2842)
+  - [x] 16.33.1 Manifest defines STD-SHARED-SCHEMA — baseline definition/artifact observed — [Architecture L2844–L2848](ARCHITECTURE.md#L2844-L2848)
+  - [x] 16.33.2 Manifest defines STD-SHARED-SCHEMA-DUPLICATE — baseline definition/artifact observed — [Architecture L2850–L2854](ARCHITECTURE.md#L2850-L2854)
+  - [x] 16.33.3 Manifest defines STD-SHARED-SCHEMA-ACCESS — baseline definition/artifact observed — [Architecture L2856–L2860](ARCHITECTURE.md#L2856-L2860)
+  - [ ] 16.33.4 Independently review complete-layouts.md block 10 — [Architecture L2862–L2866](ARCHITECTURE.md#L2862-L2866)
+  - [ ] 16.33.5 Execute reviewed complete-layouts.md block 10 scenarios and publish evidence — [Architecture L2868–L2872](ARCHITECTURE.md#L2868-L2872)
+
+- [ ] 16.34 StandardDDM 1.1 — list-root field registry (list-registry.md block 1) — [Architecture L2874–L2876](ARCHITECTURE.md#L2874-L2876)
+  - [x] 16.34.1 Manifest defines STD-LIST-REGISTRY — baseline definition/artifact observed — [Architecture L2878–L2882](ARCHITECTURE.md#L2878-L2882)
+  - [x] 16.34.2 Manifest defines STD-LIST-REGISTRY-OPTIONAL — baseline definition/artifact observed — [Architecture L2884–L2888](ARCHITECTURE.md#L2884-L2888)
+  - [x] 16.34.3 Manifest defines STD-LIST-REGISTRY-VERSION — baseline definition/artifact observed — [Architecture L2890–L2894](ARCHITECTURE.md#L2890-L2894)
+  - [x] 16.34.4 Manifest defines STD-LIST-REGISTRY-DUPLICATE — baseline definition/artifact observed — [Architecture L2896–L2900](ARCHITECTURE.md#L2896-L2900)
+  - [ ] 16.34.5 Independently review list-registry.md block 1 — [Architecture L2902–L2906](ARCHITECTURE.md#L2902-L2906)
+  - [ ] 16.34.6 Execute reviewed list-registry.md block 1 scenarios and publish evidence — [Architecture L2908–L2912](ARCHITECTURE.md#L2908-L2912)
+
+- [ ] 16.35 BlobDDM 1.1 — LZ4 chunk (blob-codecs.md block 1) — [Architecture L2914–L2916](ARCHITECTURE.md#L2914-L2916)
+  - [x] 16.35.1 Manifest defines BLOB-LZ4-DECODE — baseline definition/artifact observed — [Architecture L2918–L2922](ARCHITECTURE.md#L2918-L2922)
+  - [x] 16.35.2 Manifest defines BLOB-LZ4-CRC — baseline definition/artifact observed — [Architecture L2924–L2928](ARCHITECTURE.md#L2924-L2928)
+  - [ ] 16.35.3 Independently review blob-codecs.md block 1 — [Architecture L2930–L2934](ARCHITECTURE.md#L2930-L2934)
+  - [ ] 16.35.4 Execute reviewed blob-codecs.md block 1 scenarios and publish evidence — [Architecture L2936–L2940](ARCHITECTURE.md#L2936-L2940)
+
+- [ ] 16.36 BlobDDM 1.1 — DEFLATE chunk (blob-codecs.md block 2) — [Architecture L2942–L2944](ARCHITECTURE.md#L2942-L2944)
+  - [x] 16.36.1 Manifest defines BLOB-DEFLATE-DECODE — baseline definition/artifact observed — [Architecture L2946–L2950](ARCHITECTURE.md#L2946-L2950)
+  - [x] 16.36.2 Manifest defines BLOB-DEFLATE-CRC — baseline definition/artifact observed — [Architecture L2952–L2956](ARCHITECTURE.md#L2952-L2956)
+  - [ ] 16.36.3 Independently review blob-codecs.md block 2 — [Architecture L2958–L2962](ARCHITECTURE.md#L2958-L2962)
+  - [ ] 16.36.4 Execute reviewed blob-codecs.md block 2 scenarios and publish evidence — [Architecture L2964–L2968](ARCHITECTURE.md#L2964-L2968)
+
+- [ ] 16.37 SchemaDDM 1.1 — inline dynamic fields (schema-dynamic.md block 1) — [Architecture L2970–L2972](ARCHITECTURE.md#L2970-L2972)
+  - [x] 16.37.1 Manifest defines SCH-INLINE-DYNAMIC — baseline definition/artifact observed — [Architecture L2974–L2978](ARCHITECTURE.md#L2974-L2978)
+  - [x] 16.37.2 Manifest defines SCH-INLINE-DYNAMIC-RECURSIVE — baseline definition/artifact observed — [Architecture L2980–L2984](ARCHITECTURE.md#L2980-L2984)
+  - [ ] 16.37.3 Independently review schema-dynamic.md block 1 — [Architecture L2986–L2990](ARCHITECTURE.md#L2986-L2990)
+  - [ ] 16.37.4 Execute reviewed schema-dynamic.md block 1 scenarios and publish evidence — [Architecture L2992–L2996](ARCHITECTURE.md#L2992-L2996)
+
+- [ ] 16.38 SchemaDDM 1.1 — hybrid presence and capacity (schema-revisions.md block 2) — [Architecture L2998–L3000](ARCHITECTURE.md#L2998-L3000)
+  - [x] 16.38.1 Manifest defines SCH-HYBRID-RECORD — baseline definition/artifact observed — [Architecture L3002–L3006](ARCHITECTURE.md#L3002-L3006)
+  - [x] 16.38.2 Manifest defines SCH-HYBRID-OFFSET — baseline definition/artifact observed — [Architecture L3008–L3012](ARCHITECTURE.md#L3008-L3012)
+  - [x] 16.38.3 Manifest defines SCH-HYBRID-BITMAP — baseline definition/artifact observed — [Architecture L3014–L3018](ARCHITECTURE.md#L3014-L3018)
+  - [ ] 16.38.4 Independently review schema-revisions.md block 2 — [Architecture L3020–L3024](ARCHITECTURE.md#L3020-L3024)
+  - [ ] 16.38.5 Execute reviewed schema-revisions.md block 2 scenarios and publish evidence — [Architecture L3026–L3030](ARCHITECTURE.md#L3026-L3030)
+
+- [ ] 16.39 BlobDDM 1.1 — authenticated raw chunk (blob-authenticated.md block 1) — [Architecture L3032–L3034](ARCHITECTURE.md#L3032-L3034)
+  - [x] 16.39.1 Manifest defines BLOB-AUTHENTICATED — baseline definition/artifact observed — [Architecture L3036–L3040](ARCHITECTURE.md#L3036-L3040)
+  - [x] 16.39.2 Manifest defines BLOB-AUTH-IDENTITY — baseline definition/artifact observed — [Architecture L3042–L3046](ARCHITECTURE.md#L3042-L3046)
+  - [x] 16.39.3 Manifest defines BLOB-AUTH-STREAM-WRITER — baseline definition/artifact observed — [Architecture L3048–L3052](ARCHITECTURE.md#L3048-L3052)
+  - [ ] 16.39.4 Independently review blob-authenticated.md block 1 — [Architecture L3054–L3058](ARCHITECTURE.md#L3054-L3058)
+  - [ ] 16.39.5 Execute reviewed blob-authenticated.md block 1 scenarios and publish evidence — [Architecture L3060–L3064](ARCHITECTURE.md#L3060-L3064)
+
+- [ ] 16.40 StandardDDM 1.1 — required local type registry (type-registry.md block 1) — [Architecture L3066–L3068](ARCHITECTURE.md#L3066-L3068)
+  - [x] 16.40.1 Manifest defines STD-CUSTOM-TYPE-SCALAR — baseline definition/artifact observed — [Architecture L3070–L3074](ARCHITECTURE.md#L3070-L3074)
+  - [x] 16.40.2 Manifest defines STD-CUSTOM-TYPE-LOCAL-ID — baseline definition/artifact observed — [Architecture L3076–L3080](ARCHITECTURE.md#L3076-L3080)
+  - [x] 16.40.3 Manifest defines STD-CUSTOM-TYPE-NAMESPACE — baseline definition/artifact observed — [Architecture L3082–L3086](ARCHITECTURE.md#L3082-L3086)
+  - [x] 16.40.4 Manifest defines STD-CUSTOM-TYPE-OPTIONAL-IGNORED — baseline definition/artifact observed — [Architecture L3088–L3092](ARCHITECTURE.md#L3088-L3092)
+  - [ ] 16.40.5 Independently review type-registry.md block 1 — [Architecture L3094–L3098](ARCHITECTURE.md#L3094-L3098)
+  - [ ] 16.40.6 Execute reviewed type-registry.md block 1 scenarios and publish evidence — [Architecture L3100–L3104](ARCHITECTURE.md#L3100-L3104)
+
+- [ ] 16.41 SchemaDDM 1.1 — versioned physical layout catalog (schema-catalog.md block 2) — [Architecture L3106–L3108](ARCHITECTURE.md#L3106-L3108)
+  - [x] 16.41.1 Manifest defines SCH-CATALOG-OPEN — baseline definition/artifact observed — [Architecture L3110–L3114](ARCHITECTURE.md#L3110-L3114)
+  - [x] 16.41.2 Manifest defines SCH-CATALOG-WRITER — baseline definition/artifact observed — [Architecture L3116–L3120](ARCHITECTURE.md#L3116-L3120)
+  - [ ] 16.41.3 Independently review schema-catalog.md block 2 — [Architecture L3122–L3126](ARCHITECTURE.md#L3122-L3126)
+  - [ ] 16.41.4 Execute reviewed schema-catalog.md block 2 scenarios and publish evidence — [Architecture L3128–L3132](ARCHITECTURE.md#L3128-L3132)
+
+- [ ] 16.42 StandardDDM 1.1 — nested metadata width conversion (metadata-widths.md block 1) — [Architecture L3134–L3136](ARCHITECTURE.md#L3134-L3136)
+  - [x] 16.42.1 Manifest defines STD-NEST-WIDTH-GROW — baseline definition/artifact observed — [Architecture L3138–L3142](ARCHITECTURE.md#L3138-L3142)
+  - [ ] 16.42.2 Independently review metadata-widths.md block 1 — [Architecture L3144–L3148](ARCHITECTURE.md#L3144-L3148)
+  - [ ] 16.42.3 Execute reviewed metadata-widths.md block 1 scenarios and publish evidence — [Architecture L3150–L3154](ARCHITECTURE.md#L3150-L3154)
+

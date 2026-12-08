@@ -2,11 +2,13 @@
 
 This repository defines the implementation-independent evidence for DDM reader, writer and interoperability claims. The first reader claim covers every required layout in StandardDDM, SchemaDDM and PackedDDM. Each profile needs its own result. The specification owns the grammar, identifier assignments and compatibility rules.
 
-The current deliverable is documentation. The binary examples illustrate the draft. This repository has yet to publish a runnable suite, an approved fixture release or implementation test results.
+The baseline contains a runnable candidate corpus (42 base vectors, 126 scenario definitions, 252 assertion records) and a Python runner plus public C++ API adapter. All vectors remain candidate in the inspected manifest. A reviewed fixture release and pinned independent implementation reports are still required; definition count is not a pass count.
 
 | Document | What to look up |
 | --- | --- |
-| [Component roadmap](ROADMAP.md) | Layout coverage, fixture review, compatibility checks and release criteria |
+| [Master architecture](ARCHITECTURE.md) | Independent oracle, all 20 profiles, logical types, runner and review/release contracts |
+| [Granular roadmap](ROADMAP.md) | Stable requirement IDs, exact architecture line links and candidate inventory |
+| [Open conformance decisions](docs/OPEN-DECISIONS.md) | Spec dependencies, review, compatibility and release blockers |
 | [Design](DESIGN.md) | Worked binary examples, invariants, expected errors and evidence design |
 | [Contribution rules](AGENTS.md) | How to review, verify and commit changes |
 | [Program roadmap](https://github.com/YoungLionOrganization/ddm-spec/blob/main/ROADMAP-PROGRAM.md) | Dependencies and milestones across DDM repositories |
