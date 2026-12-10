@@ -30,12 +30,28 @@ std::optional<std::uint64_t> number(std::string_view text) {
 int error(const DocumentError& problem) {
     std::string_view name = "unexpected_error";
     switch (problem.code) {
+        case DocumentErrorCode::io_error: name = "io_error"; break;
+        case DocumentErrorCode::truncated_input: name = "truncated_input"; break;
+        case DocumentErrorCode::invalid_magic: name = "invalid_magic"; break;
+        case DocumentErrorCode::invalid_width: name = "invalid_width"; break;
+        case DocumentErrorCode::unsupported_feature: name = "unsupported_feature"; break;
+        case DocumentErrorCode::invalid_structure: name = "invalid_structure"; break;
+        case DocumentErrorCode::invalid_utf8: name = "invalid_utf8"; break;
         case DocumentErrorCode::provider_unavailable: name = "provider_unavailable"; break;
         case DocumentErrorCode::key_unavailable: name = "key_unavailable"; break;
+        case DocumentErrorCode::durability_uncertain: name = "durability_uncertain"; break;
+        case DocumentErrorCode::constraint_violation: name = "constraint_violation"; break;
+        case DocumentErrorCode::destination_exists: name = "destination_exists"; break;
         case DocumentErrorCode::integrity_failure: name = "integrity_failure"; break;
-        default: break;
+        case DocumentErrorCode::resource_limit: name = "resource_limit"; break;
+        case DocumentErrorCode::cancelled: name = "cancelled"; break;
+        case DocumentErrorCode::conflict: name = "conflict"; break;
     }
-    std::cerr << name << " at byte " << problem.offset << '\n';
+    std::cerr << name << " at byte " << problem.offset;
+    if (problem.field_id) {
+        std::cerr << " in field " << *problem.field_id;
+    }
+    std::cerr << '\n';
     return 1;
 }
 

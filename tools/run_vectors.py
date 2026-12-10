@@ -129,6 +129,9 @@ def verify_authenticated_stream(data, expected):
         raise ValueError("unexpected trailing bytes or plaintext")
 
 
+EXECUTION_TIMEOUT = 10
+
+
 def check(cli, files, assertion):
     wanted = None
     if "output_mutations" in assertion:
@@ -137,7 +140,7 @@ def check(cli, files, assertion):
     command = [str(cli)]
     command.extend(str(files.get(arg, arg)) for arg in assertion["command"])
     try:
-        result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", timeout=10)
+        result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", timeout=EXECUTION_TIMEOUT)
     except (OSError, UnicodeError, subprocess.TimeoutExpired) as error:
         return {"expected": assertion, "error": str(error), "status": "ERROR"}
 

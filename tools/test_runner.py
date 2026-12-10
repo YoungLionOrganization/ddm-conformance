@@ -1,0 +1,221 @@
+# SPDX-License-Identifier: GPL-3.0-only
+
+"""Self-test tools/run_vectors.py using mock executables and synthetic failing inputs.
+
+Notice: Mock tests exercise runner mechanics (crash, hang, digest mismatch,
+conditional branching, error parsing, missing adapter, report output); they are
+NOT DDM specification conformance evidence.
+"""
+
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import stat
+import sys
+import tempfile
+
+
+TOOLS_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(TOOLS_DIR))
+
+import lint_corpus  # noqa: E402
+import run_vectors  # noqa: E402
+
+
+def _make_executable(path: Path, body: str) -> Path:
+    path.write_text(body, encoding="utf-8")
+    mode = path.stat().st_mode
+    path.chmod(mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    return path
+
+
+def _setup_fixture_env(tmp_dir: Path, vectors: list) -> tuple[Path, Path, dict]:
+    fdir = tmp_dir / "fixtures"
+    fdir.mkdir(parents=True, exist_ok=True)
+    sample_hex = "44 44 4d 00 01 00 01 00 01 01 01 01 01 00 11 00 00"
+    (fdir / "sample.md").write_text(f"# Sample\n\n```text\n{sample_hex}\n```\n", encoding="utf-8")
+    raw = bytes.fromhex(sample_hex)
+    for vec in vectors:
+        vec.setdefault("source", "sample.md")
+        vec.setdefault("block", 1)
+        vec.setdefault("sha256", hashlib.sha256(raw).hexdigest())
+        vec.setdefault("profile", "StandardDDM")
+        vec.setdefault("version", "1.0")
+        vec.setdefault("layout", "mock")
+        vec.setdefault("authority", "BOOTSTRAP-DRAFT.md#header")
+        vec.setdefault("review", "candidate")
+    manifest = {
+        "manifest_version": 1,
+        "spec_revision": "0" * 64,
+        "vectors": vectors,
+        "not_tested": [],
+    }
+    mpath = fdir / "cases.json"
+    mpath.write_text(json.dumps(manifest), encoding="utf-8")
+    return mpath, fdir, manifest
+
+
+def test_runner_behaviors() -> None:
+    lint_corpus.run_self_tests()
+
+    orig_manifest = run_vectors.MANIFEST
+    orig_timeout = run_vectors.EXECUTION_TIMEOUT
+    orig_argv = list(sys.argv)
+    try:
+        run_vectors.EXECUTION_TIMEOUT = 0.25
+
+        with tempfile.TemporaryDirectory(prefix="ddm-runner-selftest-") as td:
+            root = Path(td)
+            mock_cli = _make_executable(
+                root / "mock-cli.py",
+                "#!/usr/bin/env python3\n"
+                "import pathlib, sys, time\n"
+                "cmd = sys.argv[1]\n"
+                "if cmd == 'ok':\n"
+                "    print('Valid mock'); sys.exit(0)\n"
+                "if cmd == 'write-good':\n"
+                "    data = pathlib.Path(sys.argv[2]).read_bytes()\n"
+                "    pathlib.Path(sys.argv[3]).write_bytes(b'X' + data[1:])\n"
+                "    print('wrote'); sys.exit(0)\n"
+                "if cmd == 'write-bad':\n"
+                "    data = pathlib.Path(sys.argv[2]).read_bytes()\n"
+                "    pathlib.Path(sys.argv[3]).write_bytes(data[:2] + b'\\xff' + data[3:])\n"
+                "    print('wrote'); sys.exit(0)\n"
+                "if cmd == 'write-when-forbidden':\n"
+                "    pathlib.Path(sys.argv[2]).write_bytes(b'bad')\n"
+                "    sys.stderr.write('invalid_structure at byte 0\\n'); sys.exit(1)\n"
+                "if cmd == 'bad-err':\n"
+                "    sys.stderr.write('truncated_input at byte 1\\n'); sys.exit(1)\n"
+                "if cmd == 'crash':\n"
+                "    sys.exit(139)\n"
+                "if cmd == 'hang':\n"
+                "    time.sleep(2.0); sys.exit(0)\n"
+                "sys.exit(2)\n",
+            )
+            mock_adapter = _make_executable(
+                root / "mock-adapter.py",
+                "#!/usr/bin/env python3\n"
+                "import sys\n"
+                "if sys.argv[1] == 'adapter-ok':\n"
+                "    print('adapter ok'); sys.exit(0)\n"
+                "sys.stderr.write('provider_unavailable at byte 0\\n'); sys.exit(1)\n",
+            )
+
+            # 1. Passing suite + report verification:
+            mpath, _, _ = _setup_fixture_env(root / "pass_suite", [{
+                "cases": [
+                    {
+                        "id": "PASS-CLI",
+                        "assertions": [
+                            {"command": ["ok", "$input"], "exit": 0, "stdout": "Valid mock\n"},
+                            {"command": ["write-good", "$input", "$output"], "exit": 0, "stdout": "wrote\n",
+                             "output_mutations": [{"offset": 0, "before": "44", "after": "58"}]},
+                        ],
+                    },
+                    {
+                        "id": "PASS-CONDITIONAL-ADAPTER",
+                        "assertions": [
+                            {"tool": "adapter", "command": ["adapter-ok", "$input"], "exit": 0,
+                             "stdout": "adapter ok\n", "when": {"openssl": True}},
+                            {"tool": "adapter", "command": ["adapter-off", "$input"], "exit": 1,
+                             "error_code": "provider_unavailable", "when": {"openssl": False}},
+                        ],
+                    },
+                ],
+            }])
+            report_path = root / "pass-report.json"
+            run_vectors.MANIFEST = mpath
+            sys.argv = ["run_vectors.py", "--cli", str(mock_cli), "--adapter", str(mock_adapter),
+                        "--openssl", "--implementation-revision", "mockrev", "--report", str(report_path)]
+            assert run_vectors.main() == 0
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+            assert report["summary"] == {"PASS": 2, "FAIL": 0, "ERROR": 0, "NOT_TESTED": 0}
+            assert report["providers"]["openssl"] is True
+            assert report["implementation_revision"] == "mockrev"
+
+            # 2. Missing adapter yields NOT_TESTED cleanly without failure exit code:
+            run_vectors.MANIFEST = mpath
+            report_nt = root / "nt-report.json"
+            sys.argv = ["run_vectors.py", "--cli", str(mock_cli), "--report", str(report_nt)]
+            assert run_vectors.main() == 0
+            nt_summary = json.loads(report_nt.read_text(encoding="utf-8"))["summary"]
+            assert nt_summary == {"PASS": 1, "FAIL": 0, "ERROR": 0, "NOT_TESTED": 1}
+
+            # 3. Failing & error cases (wrong output digest, missing output, violated output_absent, wrong error_code, crash, hang, empty when):
+            mfail, _, _ = _setup_fixture_env(root / "fail_suite", [{
+                "cases": [
+                    {
+                        "id": "FAIL-WRONG-DIGEST",
+                        "assertions": [{"command": ["write-bad", "$input", "$output"], "exit": 0, "stdout": "wrote\n",
+                                        "output_mutations": [{"offset": 0, "before": "44", "after": "58"}]}],
+                    },
+                    {
+                        "id": "FAIL-MISSING-OUTPUT",
+                        "assertions": [{"command": ["ok", "$input", "$output"], "exit": 0, "stdout": "Valid mock\n",
+                                        "output_mutations": []}],
+                    },
+                    {
+                        "id": "FAIL-OUTPUT-PRESENT",
+                        "assertions": [{"command": ["write-when-forbidden", "$output"], "exit": 1,
+                                        "error_code": "invalid_structure", "output_absent": True}],
+                    },
+                    {
+                        "id": "FAIL-WRONG-ERR",
+                        "assertions": [{"command": ["bad-err", "$input"], "exit": 1, "error_code": "invalid_magic"}],
+                    },
+                    {
+                        "id": "ERR-CRASH",
+                        "assertions": [{"command": ["crash"], "exit": 0}],
+                    },
+                    {
+                        "id": "ERR-HANG",
+                        "assertions": [{"command": ["hang"], "exit": 0}],
+                    },
+                    {
+                        "id": "ERR-NO-MATCHING-WHEN",
+                        "assertions": [{"command": ["ok"], "exit": 0, "when": {"openssl": True}}],
+                    },
+                ],
+            }])
+            run_vectors.MANIFEST = mfail
+            report_fail = root / "fail-report.json"
+            sys.argv = ["run_vectors.py", "--cli", str(mock_cli), "--report", str(report_fail)]
+            assert run_vectors.main() == 1
+            rep_f = json.loads(report_fail.read_text(encoding="utf-8"))
+            by_id = {c["id"]: c for c in rep_f["cases"]}
+            assert by_id["FAIL-WRONG-DIGEST"]["status"] == "FAIL"
+            assert by_id["FAIL-WRONG-DIGEST"]["operations"][0]["observed"]["first_different_byte"] == 0
+            assert by_id["FAIL-MISSING-OUTPUT"]["status"] == "FAIL"
+            assert by_id["FAIL-OUTPUT-PRESENT"]["status"] == "FAIL"
+            assert by_id["FAIL-OUTPUT-PRESENT"]["operations"][0]["observed"]["output_exists"] is True
+            assert by_id["FAIL-WRONG-ERR"]["status"] == "FAIL"
+            assert by_id["ERR-CRASH"]["status"] == "ERROR"
+            assert by_id["ERR-HANG"]["status"] == "ERROR"
+            assert "timed out" in by_id["ERR-HANG"]["operations"][0]["error"]
+            assert by_id["ERR-NO-MATCHING-WHEN"]["status"] == "ERROR"
+
+            # 4. Real corrupt manifest digest triggers SystemExit(2) from parser.error:
+            (root / "pass_suite" / "fixtures" / "sample.md").write_text(
+                "# Corrupt\n\n```text\n00 11 22\n```\n", encoding="utf-8")
+            run_vectors.MANIFEST = mpath
+            sys.argv = ["run_vectors.py", "--cli", str(mock_cli)]
+            try:
+                run_vectors.main()
+                raise AssertionError("corrupt digest did not reject run_vectors execution")
+            except SystemExit as exc:
+                assert exc.code != 0
+    finally:
+        run_vectors.MANIFEST = orig_manifest
+        run_vectors.EXECUTION_TIMEOUT = orig_timeout
+        sys.argv = orig_argv
+
+
+def main() -> int:
+    test_runner_behaviors()
+    print("runner self-tests: PASS (mock checks verify runner logic only, not DDM conformance)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
