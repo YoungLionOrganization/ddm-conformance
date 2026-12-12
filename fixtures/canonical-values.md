@@ -32,3 +32,21 @@ the single quiet NaN 0x7ff8000000000000. Raw field output retains every bit.
 44 44 4d 00 01 01 01 00 01 01 01 01 01 00 15 00
 01 01 04 01 66 01 01 08 00 00 00 00 00 00 00 00
 ```
+
+### Candidate · StandardDDM 1.1 FLOAT, 2 bytes
+
+Reject this extent even though the containing field is complete.
+
+```text
+44 44 4d 00 01 01 01 00 01 01 01 01 01 00 15 00
+01 01 04 01 66 01 01 02 00 00
+```
+
+### Candidate · StandardDDM 1.1 FLOAT, 16 bytes
+
+Reject this extent even though the containing field is complete.
+
+```text
+44 44 4d 00 01 01 01 00 01 01 01 01 01 00 15 00
+01 01 04 01 66 01 01 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+```
