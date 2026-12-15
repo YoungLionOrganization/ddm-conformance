@@ -2,6 +2,7 @@
 
 #include "ddm/blocks.hpp"
 #include "ddm/blob_stream.hpp"
+#include "ddm/compression.hpp"
 #include "ddm/document.hpp"
 #include "ddm/lazy.hpp"
 #include "ddm/schema.hpp"
@@ -267,6 +268,14 @@ int lazy_list(const DocumentReader& reader) {
 }  // namespace
 
 int main(int argc, char** argv) {
+    if (argc == 2 && std::string_view(argv[1]) == "providers") {
+        std::cout << std::boolalpha
+                  << "{\"openssl\":" << ddm::aes_gcm_available()
+                  << ",\"zstd\":" << ddm::zstd_available()
+                  << ",\"lz4\":" << ddm::lz4_available()
+                  << ",\"deflate\":" << ddm::deflate_available() << "}\n";
+        return 0;
+    }
     if (argc < 3 || argc > 4) {
         return 2;
     }

@@ -215,12 +215,35 @@ def run_case(executables, directory, vector, case, data, inputs, providers):
             "status": status, "operations": operations, "excluded_assertions": excluded}
 
 
+def probe_providers(executable, expected):
+    result = subprocess.run([str(executable), "providers"], capture_output=True,
+                            timeout=EXECUTION_TIMEOUT)
+    if result.returncode != 0:
+        raise ValueError(f"providers exited with {result.returncode}")
+
+    def unique_keys(pairs):
+        values = dict(pairs)
+        if len(values) != len(pairs):
+            raise ValueError("duplicate provider key")
+        return values
+
+    actual = json.loads(result.stdout, object_pairs_hook=unique_keys)
+    if (not isinstance(actual, dict) or actual.keys() != expected.keys()
+            or not all(isinstance(value, bool) for value in actual.values())):
+        raise ValueError("expected one boolean for each provider")
+    if actual != expected:
+        raise ValueError(f"provider mismatch: expected {expected}, observed {actual}")
+    return actual
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cli", type=Path, required=True, help="path to ddm-inspect")
     parser.add_argument("--adapter", type=Path, help="path to the independently built C++ adapter")
     parser.add_argument("--report", type=Path, help="write the observed results as JSON")
     parser.add_argument("--implementation-revision", help="implementation revision to record in the report")
+    parser.add_argument("--verify-providers", action="store_true",
+                        help="require the CLI and any supplied adapter to confirm the provider flags")
     parser.add_argument("--openssl", action="store_true", help="expect an OpenSSL-enabled build")
     parser.add_argument("--zstd", action="store_true", help="expect a Zstd-enabled build")
     parser.add_argument("--lz4", action="store_true", help="expect an LZ4-enabled build")
@@ -240,6 +263,14 @@ def main():
     except (OSError, ValueError, KeyError, IndexError) as error:
         parser.error(f"could not load the conformance inputs: {error}")
     providers = {"openssl": args.openssl, "zstd": args.zstd, "lz4": args.lz4, "deflate": args.deflate}
+    observed_providers = {}
+    if args.verify_providers:
+        for tool, executable in executables.items():
+            if executable is not None:
+                try:
+                    observed_providers[tool] = probe_providers(executable, providers)
+                except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+                    parser.error(f"{tool} provider check failed: {error}")
     with tempfile.TemporaryDirectory(prefix="ddm-conformance-") as directory:
         results = [run_case(executables, Path(directory), vector, case, data, inputs, providers)
                    for vector, case, data, inputs in cases]
@@ -255,6 +286,7 @@ def main():
     if args.report is not None:
         report = {"report_version": 1, "manifest_sha256": manifest_digest, "cli": str(cli),
                   "spec_revision": manifest["spec_revision"], "providers": providers,
+                  "observed_providers": observed_providers,
                   "implementation_revision": args.implementation_revision,
                   "cli_sha256": executable_digest, "adapter_sha256": adapter_digest,
                   "platform": platform.platform(),

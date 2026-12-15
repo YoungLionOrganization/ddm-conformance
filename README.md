@@ -41,7 +41,12 @@ and zero-based `assertion_index` to locate the original assertion. Each index
 appears once, either in `operations` or in `excluded_assertions`. Exclusions
 record the required `when` flags and the reason for skipping the assertion.
 Compare them with the top-level `providers` flags supplied by the caller.
-The runner does not independently detect binary capabilities (CD-007).
+Add `--verify-providers` to run `providers` on the CLI and each supplied
+adapter before executing cases. Both must report the four expected JSON
+booleans. An unsupported command, timeout, invalid response or mismatch
+stops the run with exit code 2 before writing a report. Use a fresh report
+path for each run. The `observed_providers` object records responses by
+executable and stays empty for legacy runs without verification (CD-007).
 
 Exclusions do not count toward the case result. An empty selection is an
 `ERROR`. A selected operation without its executable remains `NOT_TESTED`.

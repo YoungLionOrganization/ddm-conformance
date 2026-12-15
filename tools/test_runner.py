@@ -15,6 +15,7 @@ import shutil
 import stat
 import sys
 import tempfile
+from unittest.mock import patch
 
 
 TOOLS_DIR = Path(__file__).resolve().parent
@@ -84,6 +85,24 @@ def test_provider_selection() -> None:
                     assert not when.items() <= providers.items()
 
 
+def test_provider_probe() -> None:
+    flags = dict.fromkeys(lint_corpus.PROVIDERS, False)
+    with patch("run_vectors.subprocess.run") as run:
+        result = run.return_value
+        result.returncode = 0
+        result.stdout = json.dumps(flags)
+        assert run_vectors.probe_providers(Path("cli"), flags) == flags
+        duplicate = '{"lz4": true, ' + json.dumps(flags)[1:]
+        for invalid in (duplicate, "{}", "bad JSON", "[]", json.dumps({**flags, "lz4": 0}),
+                        json.dumps({**flags, "zstd": True}), json.dumps({**flags, "extra": False})):
+            result.stdout = invalid
+            try:
+                run_vectors.probe_providers(Path("cli"), flags)
+            except ValueError:
+                continue
+            raise AssertionError(f"accepted invalid capabilities: {invalid}")
+
+
 def test_runner_behaviors() -> None:
     lint_corpus.run_self_tests()
 
@@ -95,10 +114,13 @@ def test_runner_behaviors() -> None:
 
         with tempfile.TemporaryDirectory(prefix="ddm-runner-selftest-") as td:
             root = Path(td)
+            capabilities = json.dumps(dict.fromkeys(lint_corpus.PROVIDERS, False) | {"openssl": True})
+            probe = f"if sys.argv[1] == 'providers': print({capabilities!r}); sys.exit(0)\n"
             mock_cli = _make_executable(
                 root / "mock-cli.py",
                 "#!/usr/bin/env python3\n"
                 "import pathlib, sys, time\n"
+                f"{probe}"
                 "cmd = sys.argv[1]\n"
                 "if cmd == 'ok':\n"
                 "    print('Valid mock'); sys.exit(0)\n"
@@ -125,6 +147,7 @@ def test_runner_behaviors() -> None:
                 root / "mock-adapter.py",
                 "#!/usr/bin/env python3\n"
                 "import sys\n"
+                f"{probe}"
                 "if sys.argv[1] == 'adapter-ok':\n"
                 "    print('adapter ok'); sys.exit(0)\n"
                 "sys.stderr.write('provider_unavailable at byte 0\\n'); sys.exit(1)\n",
@@ -155,16 +178,27 @@ def test_runner_behaviors() -> None:
             report_path = root / "pass-report.json"
             run_vectors.MANIFEST = mpath
             sys.argv = ["run_vectors.py", "--cli", str(mock_cli), "--adapter", str(mock_adapter),
-                        "--openssl", "--implementation-revision", "mockrev", "--report", str(report_path)]
+                        "--verify-providers", "--openssl", "--implementation-revision", "mockrev", "--report", str(report_path)]
             assert run_vectors.main() == 0
             report = json.loads(report_path.read_text(encoding="utf-8"))
             assert report["summary"] == {"PASS": 2, "FAIL": 0, "ERROR": 0, "NOT_TESTED": 0}
             assert report["providers"]["openssl"] is True
+            assert report["observed_providers"] == {"cli": report["providers"], "adapter": report["providers"]}
             assert report["cases"][1]["operations"][0]["assertion_index"] == 0
             assert report["cases"][1]["excluded_assertions"] == [
                 {"assertion_index": 1, "when": {"openssl": False}, "reason": "provider mismatch"}
             ]
             assert report["implementation_revision"] == "mockrev"
+
+            with patch("run_vectors.run_case") as execute:
+                sys.argv.remove("--openssl")
+                try:
+                    run_vectors.main()
+                except SystemExit as error:
+                    assert error.code == 2
+                else:
+                    raise AssertionError("mismatched provider flags accepted")
+                execute.assert_not_called()
 
             # 2. Missing adapter yields NOT_TESTED cleanly without failure exit code:
             run_vectors.MANIFEST = mpath
@@ -245,6 +279,7 @@ def test_runner_behaviors() -> None:
 
 def main() -> int:
     test_provider_selection()
+    test_provider_probe()
     test_runner_behaviors()
     print("runner self-tests: PASS (mock checks verify runner logic only, not DDM conformance)")
     return 0
