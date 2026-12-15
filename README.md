@@ -11,6 +11,7 @@ The baseline contains a runnable candidate corpus (42 base vectors, 126 scenario
 | [Open conformance decisions](docs/OPEN-DECISIONS.md) | Spec dependencies, review, compatibility and release blockers |
 | [Design](DESIGN.md) | Worked binary examples, invariants, expected errors and evidence design |
 | [Contribution rules](AGENTS.md) | How to review, verify and commit changes |
+| [Delivery plan](docs/DELIVERY-PLAN.md) | Cross-repository milestones and the first provider coverage iteration |
 | [Program roadmap](https://github.com/YoungLionOrganization/ddm-spec/blob/main/ROADMAP-PROGRAM.md) | Dependencies and milestones across DDM repositories |
 | [Specification decisions](https://github.com/YoungLionOrganization/ddm-spec/blob/main/DECISIONS.md) | Approved reader scope and open framing, identifier and writer decisions |
 

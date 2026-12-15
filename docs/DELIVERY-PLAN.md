@@ -1,0 +1,28 @@
+# DDM delivery plan from the conformance side
+
+Follow the [program phases](https://github.com/YoungLionOrganization/ddm-spec/blob/6ee6a83536ce1166ea8e9d230741237d19c64c8a130e106c943dff029051ba7d/ROADMAP-PROGRAM.md).
+The [roadmap](../ROADMAP.md) owns requirement status. Each row below describes
+the evidence needed to move forward. A local candidate run cannot approve a fixture.
+
+| Program phase | Work and dependencies | Exit evidence |
+| --- | --- | --- |
+| 1. Specification | Spec and conformance map approved framing and error rules to cases (1–4). Start with runner 3.1.7 so conditional gaps are visible. | An independent offset worksheet covers a complete file and unknown-feature rejection. Each required operation has a case or a recorded gap. |
+| 2. Binary Core | Exercise the public API and CLI against the same pinned inputs (4–6). | Compare typed results and consumed lengths for wide integers, empty and missing values, and truncated nested data. |
+| 3–4. Profiles and encoding | Track Standard, Schema, Packed and mixed Container per layout (6–9). Defer dependent layouts until their encoding rules are reviewed. | Independent positive and negative vectors per required layout, including block boundaries and disabled providers. |
+| 5. Storage | Check storage and access profiles (10) against approved identity and integrity rules before DB integration. | Compare lazy, mapped and materialized values and record lifetime and corruption outcomes. |
+| 6–7. Database and transactions | DB supplies stable RecordID and durability contracts (15). Replay deterministic write and crash schedules. | Verify recovered records against the acknowledged transaction set at each flush boundary. |
+| 8–9. Queries and engines | Compare DB plans with a reference scan, then extend to approved engines (11, 15). | Preserve typed results across plans and demonstrate rejection of unsupported mutations before side effects. |
+| 10. Runtime | Separate reference inspection from resolution, verification and authorized calls (15). | Record zero host calls during inspection and denial, plus bounded execution for allowed calls. |
+| 11. Stabilization | Run compatibility, resource and release checks (12–14) throughout development and repeat on frozen revisions. | Publish only after independent review, complete required results and an approved release decision. |
+
+## First iteration · 3.1.7
+
+1. Preserve the manifest position and mismatch reason for every excluded
+   assertion. Keep missing executables visible and fail an empty selection.
+2. Reconcile each report with the manifest across all 16 provider flag
+   combinations. Separate synthetic selection tests from real build evidence.
+3. Agree on a capability handshake with Core under [CD-007](OPEN-DECISIONS.md).
+   Compare declared flags with both binaries before accepting a build matrix.
+4. Pin the spec, corpus, implementation and executable hashes for each run.
+   Record unresolved capability gaps and independent review under CD-003,
+   CD-007 and CD-008 before closing 3.1.7.
