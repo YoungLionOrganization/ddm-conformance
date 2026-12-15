@@ -190,17 +190,21 @@ def run_case(executables, directory, vector, case, data, inputs, providers):
         path = case_dir / f"{name}.ddm"
         path.write_bytes(content)
         files[f"${name}"] = path
-    assertions = [assertion for assertion in case["assertions"]
-                  if all(providers[name] == enabled
-                         for name, enabled in assertion.get("when", {}).items())]
     operations = []
-    for assertion in assertions:
+    excluded = []
+    for index, assertion in enumerate(case["assertions"]):
+        when = assertion.get("when", {})
+        if any(providers[name] != enabled for name, enabled in when.items()):
+            excluded.append({"assertion_index": index, "when": when, "reason": "provider mismatch"})
+            continue
         tool = assertion.get("tool", "cli")
         if executables[tool] is None:
-            operations.append({"expected": assertion, "status": "NOT_TESTED",
-                               "reason": f"{tool} executable unavailable"})
+            operation = {"expected": assertion, "status": "NOT_TESTED",
+                         "reason": f"{tool} executable unavailable"}
         else:
-            operations.append(check(executables[tool], files, assertion))
+            operation = check(executables[tool], files, assertion)
+        operation["assertion_index"] = index
+        operations.append(operation)
     statuses = {operation["status"] for operation in operations} or {"ERROR"}
     status = next(name for name in ("ERROR", "FAIL", "NOT_TESTED", "PASS") if name in statuses)
     return {"id": case["id"], "profile": case.get("profile", vector["profile"]), "version": vector["version"],
@@ -208,7 +212,7 @@ def run_case(executables, directory, vector, case, data, inputs, providers):
             "authority": vector["authority"], "review": vector["review"],
             "input_sha256": digest(data),
             "auxiliary_sha256": {name: digest(content) for name, content in inputs.items()},
-            "status": status, "operations": operations}
+            "status": status, "operations": operations, "excluded_assertions": excluded}
 
 
 def main():

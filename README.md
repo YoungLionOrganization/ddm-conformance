@@ -33,3 +33,15 @@ Use a build with file mapping enabled for the mapped-view lifetime case.
 Select `--openssl`, `--zstd`, `--lz4` and `--deflate` to match the providers
 in the Core build. A run without the adapter reports its cases as
 `NOT_TESTED`. The JSON report identifies both executables by their SHA-256.
+
+### Provider selection in JSON reports
+
+For each executable case, combine the report's `manifest_sha256`, case ID
+and zero-based `assertion_index` to locate the original assertion. Each index
+appears once, either in `operations` or in `excluded_assertions`. Exclusions
+record the required `when` flags and the reason for skipping the assertion.
+Compare them with the top-level `providers` flags supplied by the caller.
+The runner does not independently detect binary capabilities (CD-007).
+
+Exclusions do not count toward the case result. An empty selection is an
+`ERROR`. A selected operation without its executable remains `NOT_TESTED`.

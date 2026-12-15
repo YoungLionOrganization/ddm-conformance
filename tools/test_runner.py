@@ -8,6 +8,7 @@ NOT DDM specification conformance evidence.
 """
 
 import hashlib
+import itertools
 import json
 from pathlib import Path
 import shutil
@@ -54,6 +55,33 @@ def _setup_fixture_env(tmp_dir: Path, vectors: list) -> tuple[Path, Path, dict]:
     mpath = fdir / "cases.json"
     mpath.write_text(json.dumps(manifest), encoding="utf-8")
     return mpath, fdir, manifest
+
+
+def test_provider_selection() -> None:
+    # Exercise every flag combination without executing either binary.
+    _, _, cases = run_vectors.load_cases()
+    names = lint_corpus.PROVIDERS
+    for flags in itertools.product((False, True), repeat=len(names)):
+        providers = dict(zip(names, flags))
+        with tempfile.TemporaryDirectory() as directory:
+            for vector, case, data, inputs in cases:
+                result = run_vectors.run_case({"cli": None, "adapter": None}, Path(directory),
+                                              vector, case, data, inputs, providers)
+                assert result["status"] == "NOT_TESTED"
+                selected = result["operations"]
+                excluded = result["excluded_assertions"]
+                entries = selected + excluded
+                assertions = case["assertions"]
+                assert sorted(e["assertion_index"] for e in entries) == list(range(len(assertions)))
+                for entry in selected:
+                    expected = assertions[entry["assertion_index"]]
+                    assert entry["expected"] == expected
+                    assert expected.get("when", {}).items() <= providers.items()
+                for entry in excluded:
+                    when = assertions[entry["assertion_index"]]["when"]
+                    assert entry["reason"] == "provider mismatch"
+                    assert entry["when"] == when
+                    assert not when.items() <= providers.items()
 
 
 def test_runner_behaviors() -> None:
@@ -132,6 +160,10 @@ def test_runner_behaviors() -> None:
             report = json.loads(report_path.read_text(encoding="utf-8"))
             assert report["summary"] == {"PASS": 2, "FAIL": 0, "ERROR": 0, "NOT_TESTED": 0}
             assert report["providers"]["openssl"] is True
+            assert report["cases"][1]["operations"][0]["assertion_index"] == 0
+            assert report["cases"][1]["excluded_assertions"] == [
+                {"assertion_index": 1, "when": {"openssl": False}, "reason": "provider mismatch"}
+            ]
             assert report["implementation_revision"] == "mockrev"
 
             # 2. Missing adapter yields NOT_TESTED cleanly without failure exit code:
@@ -212,6 +244,7 @@ def test_runner_behaviors() -> None:
 
 
 def main() -> int:
+    test_provider_selection()
     test_runner_behaviors()
     print("runner self-tests: PASS (mock checks verify runner logic only, not DDM conformance)")
     return 0
