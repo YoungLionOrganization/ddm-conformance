@@ -50,3 +50,16 @@ executable and stays empty for legacy runs without verification (CD-007).
 
 Exclusions do not count toward the case result. An empty selection is an
 `ERROR`. A selected operation without its executable remains `NOT_TESTED`.
+
+### Reading coverage
+
+The JSON report keeps the case-level `summary` and adds `coverage` rows
+grouped by effective profile, format version, layout and review status.
+Each row counts cases and selected operations separately. Provider
+exclusions have their own count. A case with no applicable operation
+contributes one case error and zero operations. Missing dimensions on
+declared `NOT_TESTED` cases appear as `null`.
+
+Use `runner_sha256` and `execution_timeout_seconds` to identify the script
+and its subprocess time limit. A passing candidate row still needs
+independent review. An absent profile has no recorded observations.

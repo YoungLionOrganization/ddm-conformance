@@ -215,6 +215,27 @@ def run_case(executables, directory, vector, case, data, inputs, providers):
             "status": status, "operations": operations, "excluded_assertions": excluded}
 
 
+def status_counts(records):
+    counts = Counter(record["status"] for record in records)
+    return {name: counts[name] for name in ("PASS", "FAIL", "ERROR", "NOT_TESTED")}
+
+
+def coverage_rows(results):
+    dimensions = ("profile", "version", "layout", "review")
+    groups = {}
+    for case in results:
+        key = tuple(case.get(name) for name in dimensions)
+        groups.setdefault(key, []).append(case)
+    rows = []
+    for key, group in groups.items():
+        operations = (op for case in group for op in case.get("operations", []))
+        rows.append({**dict(zip(dimensions, key)),
+                     "cases": status_counts(group),
+                     "operations": status_counts(operations),
+                     "excluded_assertions": sum(len(case.get("excluded_assertions", [])) for case in group)})
+    return rows
+
+
 def probe_providers(executable, expected):
     result = subprocess.run([str(executable), "providers"], capture_output=True,
                             timeout=EXECUTION_TIMEOUT)
@@ -275,8 +296,7 @@ def main():
         results = [run_case(executables, Path(directory), vector, case, data, inputs, providers)
                    for vector, case, data, inputs in cases]
     results.extend({**case, "status": "NOT_TESTED"} for case in manifest["not_tested"])
-    observed = Counter(result["status"] for result in results)
-    summary = {name: observed[name] for name in ("PASS", "FAIL", "ERROR", "NOT_TESTED")}
+    summary = status_counts(results)
     for result in results:
         print(f"{result['status']:10} {result['id']}")
         for operation in result.get("operations", []):
@@ -290,6 +310,9 @@ def main():
                   "implementation_revision": args.implementation_revision,
                   "cli_sha256": executable_digest, "adapter_sha256": adapter_digest,
                   "platform": platform.platform(),
+                  "execution_timeout_seconds": EXECUTION_TIMEOUT,
+                  "runner_sha256": digest(Path(__file__).read_bytes()),
+                  "coverage": coverage_rows(results),
                   "invocation": sys.argv, "summary": summary, "cases": results}
         args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return 1 if summary["FAIL"] or summary["ERROR"] else 0

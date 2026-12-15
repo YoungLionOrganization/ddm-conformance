@@ -85,6 +85,17 @@ def test_provider_selection() -> None:
                     assert not when.items() <= providers.items()
 
 
+def test_coverage_groups() -> None:
+    case = {"profile": "StandardDDM", "layout": "field", "version": "1.0",
+            "review": "candidate", "status": "PASS"}
+    rows = run_vectors.coverage_rows([case, {**case, "review": "approved"},
+                                      {**case, "version": "1.1"}, {**case, "layout": "list"},
+                                      {"id": "UNASSIGNED", "status": "NOT_TESTED"}])
+    assert len(rows) == 5
+    assert rows[-1]["profile"] is None and rows[-1]["cases"]["NOT_TESTED"] == 1
+    assert sum(rows[-1]["operations"].values()) == 0
+
+
 def test_provider_probe() -> None:
     flags = dict.fromkeys(lint_corpus.PROVIDERS, False)
     with patch("run_vectors.subprocess.run") as run:
@@ -166,6 +177,7 @@ def test_runner_behaviors() -> None:
                     },
                     {
                         "id": "PASS-CONDITIONAL-ADAPTER",
+                        "profile": "BlobDDM",
                         "assertions": [
                             {"tool": "adapter", "command": ["adapter-ok", "$input"], "exit": 0,
                              "stdout": "adapter ok\n", "when": {"openssl": True}},
@@ -182,6 +194,13 @@ def test_runner_behaviors() -> None:
             assert run_vectors.main() == 0
             report = json.loads(report_path.read_text(encoding="utf-8"))
             assert report["summary"] == {"PASS": 2, "FAIL": 0, "ERROR": 0, "NOT_TESTED": 0}
+            rows = report["coverage"]
+            assert len(rows) == 2
+            assert rows[0]["profile"] == "StandardDDM" and rows[0]["layout"] == "mock"
+            assert rows[0]["cases"]["PASS"] == 1 and rows[0]["operations"]["PASS"] == 2
+            assert rows[1]["profile"] == "BlobDDM" and rows[1]["review"] == "candidate"
+            assert rows[1]["operations"]["PASS"] == 1 and rows[1]["excluded_assertions"] == 1
+            assert report["execution_timeout_seconds"] == run_vectors.EXECUTION_TIMEOUT
             assert report["providers"]["openssl"] is True
             assert report["observed_providers"] == {"cli": report["providers"], "adapter": report["providers"]}
             assert report["cases"][1]["operations"][0]["assertion_index"] == 0
@@ -205,7 +224,10 @@ def test_runner_behaviors() -> None:
             report_nt = root / "nt-report.json"
             sys.argv = ["run_vectors.py", "--cli", str(mock_cli), "--report", str(report_nt)]
             assert run_vectors.main() == 0
-            nt_summary = json.loads(report_nt.read_text(encoding="utf-8"))["summary"]
+            nt = json.loads(report_nt.read_text(encoding="utf-8"))
+            assert nt["coverage"][1]["operations"]["NOT_TESTED"] == 1
+            assert nt["coverage"][1]["cases"]["NOT_TESTED"] == 1
+            nt_summary = nt["summary"]
             assert nt_summary == {"PASS": 1, "FAIL": 0, "ERROR": 0, "NOT_TESTED": 1}
 
             # 3. Failing & error cases (wrong output digest, missing output, violated output_absent, wrong error_code, crash, hang, empty when):
@@ -249,6 +271,10 @@ def test_runner_behaviors() -> None:
             sys.argv = ["run_vectors.py", "--cli", str(mock_cli), "--report", str(report_fail)]
             assert run_vectors.main() == 1
             rep_f = json.loads(report_fail.read_text(encoding="utf-8"))
+            assert rep_f["coverage"][0]["cases"] == rep_f["summary"]
+            assert rep_f["coverage"][0]["operations"]["FAIL"] == 4
+            assert rep_f["coverage"][0]["operations"]["ERROR"] == 2
+            assert rep_f["coverage"][0]["excluded_assertions"] == 1
             by_id = {c["id"]: c for c in rep_f["cases"]}
             assert by_id["FAIL-WRONG-DIGEST"]["status"] == "FAIL"
             assert by_id["FAIL-WRONG-DIGEST"]["operations"][0]["observed"]["first_different_byte"] == 0
@@ -279,6 +305,7 @@ def test_runner_behaviors() -> None:
 
 def main() -> int:
     test_provider_selection()
+    test_coverage_groups()
     test_provider_probe()
     test_runner_behaviors()
     print("runner self-tests: PASS (mock checks verify runner logic only, not DDM conformance)")
