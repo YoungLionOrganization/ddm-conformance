@@ -63,3 +63,20 @@ declared `NOT_TESTED` cases appear as `null`.
 Use `runner_sha256` and `execution_timeout_seconds` to identify the script
 and its subprocess time limit. A passing candidate row still needs
 independent review. An absent profile has no recorded observations.
+
+### Audit candidate coverage across builds
+
+Extract each CI artifact's JSON into a separate directory. Use the same
+manifest revision as the runs and supply the full tested Core commit.
+
+```sh
+python3 tools/audit_coverage.py --implementation-revision "$CORE_SHA" \
+  disabled/conformance-results.json enabled/conformance-results.json
+```
+
+The audit expects passing CLI and adapter reports with verified provider
+flags. It checks the case inventory, input hashes, manifest expectations,
+operation indices, exclusions and totals. Every assertion must have run
+in at least one supplied report. Older v1 reports may lack coverage rows.
+This checks recorded coverage only. It cannot authenticate binaries,
+replay output comparisons or establish independent fixture approval.

@@ -81,3 +81,21 @@ OpenSSL, Zstd, DEFLATE, LZ4
   cli      092d97350a0c5bd9c8c22d938340f9ad09b15dd8254caf16afa89394057e2160
   adapter  3ff28c73951584f8797b3ebc9c50b4319648922390aac8ca50f91d69f88ba501
 ```
+
+## GitHub Actions observations
+
+[Core run 49644148200](https://github.com/YoungLionOrganization/ddm-core/actions/runs/49644148200)
+used Core `8a1c8d74d640f6b11c9a2d54b5f19cabb7807e8524fc245ec824db59af65bcc2`
+and the conformance revision above. Both conformance jobs passed 148 cases.
+The extracted JSON files have these SHA-256 digests.
+
+| Providers | Artifact ID | Operations | Exclusions | JSON digest |
+| --- | --- | ---: | ---: | --- |
+| Disabled | 16927459422 | 264 | 14 | `09c3faa9cde94e08e9cf01e4f70310d25036d53699fad68bd52a6efe6d59993a` |
+| Enabled | 16928269839 | 266 | 12 | `2180b871eeaffcee87d03d2a87fdcd9ec9d486bd0075d69990bb31a573a5111a` |
+
+The [coverage audit](../README.md#audit-candidate-coverage-across-builds)
+found 278 distinct assertions across both reports. The disabled report
+alone left 14 unobserved, including `BLOB-LZ4-DECODE` index 0. Each report's
+case array matched the corresponding local build. Both builds use Core,
+so independent review under CD-007 remains open.

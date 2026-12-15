@@ -21,6 +21,7 @@ from unittest.mock import patch
 TOOLS_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS_DIR))
 
+import audit_coverage  # noqa: E402
 import lint_corpus  # noqa: E402
 import run_vectors  # noqa: E402
 
@@ -194,6 +195,25 @@ def test_runner_behaviors() -> None:
             assert run_vectors.main() == 0
             report = json.loads(report_path.read_text(encoding="utf-8"))
             assert report["summary"] == {"PASS": 2, "FAIL": 0, "ERROR": 0, "NOT_TESTED": 0}
+            assert audit_coverage.audit(report) == {("PASS-CLI", 0), ("PASS-CLI", 1),
+                                                      ("PASS-CONDITIONAL-ADAPTER", 0)}
+            for change in (
+                lambda r: r.update(manifest_sha256="0" * 64),
+                lambda r: r["cases"].pop(),
+                lambda r: r["cases"].append(r["cases"][0]),
+                lambda r: r["cases"][0].update(review="approved"),
+                lambda r: r["cases"][0]["operations"][1].update(assertion_index=0),
+                lambda r: r["cases"][1]["excluded_assertions"].clear(),
+                lambda r: r["observed_providers"]["adapter"].update(openssl=False),
+                lambda r: r["coverage"][0]["cases"].update(PASS=99),
+            ):
+                altered = json.loads(report_path.read_text(encoding="utf-8"))
+                change(altered)
+                try:
+                    audit_coverage.audit(altered)
+                except ValueError:
+                    continue
+                raise AssertionError("accepted inconsistent coverage")
             rows = report["coverage"]
             assert len(rows) == 2
             assert rows[0]["profile"] == "StandardDDM" and rows[0]["layout"] == "mock"

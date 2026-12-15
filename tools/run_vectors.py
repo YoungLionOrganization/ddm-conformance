@@ -236,17 +236,18 @@ def coverage_rows(results):
     return rows
 
 
+def unique_keys(pairs):
+    values = dict(pairs)
+    if len(values) != len(pairs):
+        raise ValueError("duplicate JSON key")
+    return values
+
+
 def probe_providers(executable, expected):
     result = subprocess.run([str(executable), "providers"], capture_output=True,
                             timeout=EXECUTION_TIMEOUT)
     if result.returncode != 0:
         raise ValueError(f"providers exited with {result.returncode}")
-
-    def unique_keys(pairs):
-        values = dict(pairs)
-        if len(values) != len(pairs):
-            raise ValueError("duplicate provider key")
-        return values
 
     actual = json.loads(result.stdout, object_pairs_hook=unique_keys)
     if (not isinstance(actual, dict) or actual.keys() != expected.keys()
