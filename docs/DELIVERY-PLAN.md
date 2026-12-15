@@ -26,3 +26,12 @@ the evidence needed to move forward. A local candidate run cannot approve a fixt
 4. Pin the spec, corpus, implementation and executable hashes for each run.
    Record unresolved capability gaps and independent review under CD-003,
    CD-007 and CD-008 before closing 3.1.7.
+
+### Iteration checkpoint
+
+The [local runs](PROVIDER-RUNS.md#verified-provider-selection--cd-007)
+cover steps 1–2 and exercise a candidate handshake for step 3. Core CI
+now requests verification for both provider configurations. The next
+evidence for step 4 is an independent review of the capability contract
+and the expected provider outcomes. Keep 3.1.7 open until that review and
+the required build matrix are recorded.

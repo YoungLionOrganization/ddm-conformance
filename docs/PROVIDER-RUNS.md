@@ -3,14 +3,14 @@
 These candidate runs exercise the CLI and the installed Core public API
 through the C++ adapter. All expectations come from the pinned manifest.
 The adapter links the same Core implementation as the CLI. Independent
-review and binary capability detection remain open under CD-007.
+review remains open under CD-007.
 
 - Conformance runner, adapter and corpus at `080f78859cc3b32303755fe8aa6c2ac856ee9cc9ce63d63dabca6aaa41a3288e`
 - Core at `6a859f21de4b9a58b17daff3388175b75b8dcffc4de990fd786e6e9146a4f414`
 - Manifest spec at `54794b8c401d15a8049cd33d59e1c215915940d66041fa10e52fe4c601215eaf`
 - Linux x86-64, GCC 14.2.0, CMake 4.5.1, file mapping enabled
 
-## Results
+## Original results without capability detection
 
 | Enabled providers | Cases passed | Operations passed | Excluded assertions |
 | --- | ---: | ---: | ---: |
@@ -53,3 +53,31 @@ original expectation and check each exclusion against the declared flags.
 Count distinct assertions across runs by case ID and index within this
 manifest. The 16 combinations in `python3 -B tools/test_runner.py` exercise
 selection without executing Core.
+
+## Verified provider selection · CD-007
+
+Repeat the configurations above with `--verify-providers` and the following
+revisions. The manifest, toolchain and provider settings are unchanged.
+
+- Conformance `bbdcec19de41d525992da17aff163ad95190a172583b1926a8a1bef14695af4c`
+- Core `436162e47928b97183a7ac0791165e9b521438284e56772a9221eb1436d84ae3`
+
+Both executables reported the declared flags in each build. Case and
+operation counts matched the original results, with all 278 assertions
+observed across the three runs. Pairing the disabled CLI with the fully
+enabled adapter and no provider flags returned exit 2 before any case ran.
+The runner reported an adapter provider mismatch and wrote no JSON file.
+
+### Verified build SHA-256 fingerprints
+
+```text
+None
+  cli      deeb590988ecc50258b76e6b272f4d8feedd2ffdefe92ed4d61f60c8d4c73fc6
+  adapter  0a4a4df7bcd9a8b192d6f5ce893a9f6fa725647debaa5dfa44c008207553be55
+OpenSSL, Zstd, DEFLATE
+  cli      6e34ee108676a8b6c9b7d8d2bbe7b916cfe79ad1b5e68af6827569f6a3cd3ba9
+  adapter  a0c526d44c1a151b92332a3cd30c182307b333f7656e503197eff66b3a85e284
+OpenSSL, Zstd, DEFLATE, LZ4
+  cli      092d97350a0c5bd9c8c22d938340f9ad09b15dd8254caf16afa89394057e2160
+  adapter  3ff28c73951584f8797b3ebc9c50b4319648922390aac8ca50f91d69f88ba501
+```
