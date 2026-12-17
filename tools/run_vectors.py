@@ -17,7 +17,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "fixtures" / "cases.json"
 HEX_BLOCK = re.compile(r"^```text\s*\n(.*?)^```\s*$", re.MULTILINE | re.DOTALL)
-DIAGNOSTIC = re.compile(r"([a-z_]+) at byte [0-9]+(?: in field [0-9]+)?\n")
+DIAGNOSTIC = re.compile(r"([a-z][a-z0-9_]*) at byte [0-9]+(?: in field [0-9]+)?\n")
 
 
 def digest(data):

@@ -97,6 +97,20 @@ def test_coverage_groups() -> None:
     assert sum(rows[-1]["operations"].values()) == 0
 
 
+def test_utf8_diagnostic() -> None:
+    with patch("run_vectors.subprocess.run") as run:
+        result = run.return_value
+        result.stdout = ""
+        result.returncode = 1
+        assertion = {"command": ["validate"], "exit": 1, "error_code": "invalid_utf8"}
+        for diagnostic in ("invalid_utf8 at byte 31\n", "invalid_utf8 at byte 43 in field 4\n"):
+            result.stderr = diagnostic
+            assert run_vectors.check(Path("cli"), {}, assertion)["status"] == "PASS"
+        for diagnostic in ("invalid_utf at byte 31\n", "invalid_utf8 at byte 31\nextra\n"):
+            result.stderr = diagnostic
+            assert run_vectors.check(Path("cli"), {}, assertion)["status"] == "FAIL"
+
+
 def test_provider_probe() -> None:
     flags = dict.fromkeys(lint_corpus.PROVIDERS, False)
     with patch("run_vectors.subprocess.run") as run:
@@ -122,7 +136,7 @@ def test_runner_behaviors() -> None:
     orig_timeout = run_vectors.EXECUTION_TIMEOUT
     orig_argv = list(sys.argv)
     try:
-        run_vectors.EXECUTION_TIMEOUT = 0.25
+        run_vectors.EXECUTION_TIMEOUT = 1.0
 
         with tempfile.TemporaryDirectory(prefix="ddm-runner-selftest-") as td:
             root = Path(td)
@@ -152,7 +166,7 @@ def test_runner_behaviors() -> None:
                 "if cmd == 'crash':\n"
                 "    sys.exit(139)\n"
                 "if cmd == 'hang':\n"
-                "    time.sleep(2.0); sys.exit(0)\n"
+                "    time.sleep(5.0); sys.exit(0)\n"
                 "sys.exit(2)\n",
             )
             mock_adapter = _make_executable(
@@ -326,6 +340,7 @@ def test_runner_behaviors() -> None:
 def main() -> int:
     test_provider_selection()
     test_coverage_groups()
+    test_utf8_diagnostic()
     test_provider_probe()
     test_runner_behaviors()
     print("runner self-tests: PASS (mock checks verify runner logic only, not DDM conformance)")
