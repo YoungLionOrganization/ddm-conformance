@@ -149,6 +149,49 @@ int write_example(const std::filesystem::path& output, const DocumentResult<std:
     return stream ? 0 : 1;
 }
 
+int write_schema_boundary(std::string_view command, std::string_view key,
+                          const std::filesystem::path& output) {
+    const std::size_t width = key.ends_with("-1") ? 1 : key.ends_with("-8") ? 8 : 0;
+    if (!width) {
+        return 2;
+    }
+    key.remove_suffix(2);
+    using enum SchemaLayout;
+    SchemaLayout mode;
+    if (key == "fixed" || key == "inline") {
+        mode = inline_fields;
+    } else if (key == "nullable") {
+        mode = presence_without_defaults;
+    } else if (key == "defaults") {
+        mode = presence;
+    } else if (key == "offsets") {
+        mode = offset_tail;
+    } else if (key == "capacity") {
+        mode = capacity;
+    } else if (key == "hybrid") {
+        mode = hybrid_capacity;
+    } else {
+        return 2;
+    }
+    const bool slots = mode == capacity || mode == hybrid_capacity;
+    const std::size_t string_width = key == "fixed" ? 2 : slots ? 1 : 0;
+    const std::array fields{
+        SchemaFieldInput{4, ValueType::unsigned_integer, 1},
+        SchemaFieldInput{command == "schema-duplicate" ? 4u : 6u, ValueType::string,
+                         string_width, false, false, {}, slots},
+    };
+    constexpr std::array number{B{42}};
+    constexpr std::array text{B{0x41}, B{0x42}};
+    const std::array row{
+        std::optional{RecordValueInput{ValueType::unsigned_integer, number}},
+        std::optional{RecordValueInput{ValueType::string, text}},
+    };
+    const std::array records{RecordInput{row}};
+    const auto batch = std::span{records}.first(command == "schema-empty" ? 0 : 1);
+    return write_example(output, encode_schema_records({7, 1}, fields, batch, mode,
+        {width, width, width, width, width}));
+}
+
 int migrate_nullable_schema(const std::filesystem::path& source, const std::filesystem::path& output) {
     const auto opened = DocumentReader::open_file(source);
     if (const auto* problem = std::get_if<DocumentError>(&opened)) {
@@ -280,6 +323,10 @@ int main(int argc, char** argv) {
         return 2;
     }
     const std::string_view command = argv[1];
+    if (argc == 4 && (command == "schema-row" || command == "schema-empty" ||
+                      command == "schema-duplicate")) {
+        return write_schema_boundary(command, argv[2], argv[3]);
+    }
     if (argc == 4 && (command == "replace-schema-string-8" || command == "replace-schema-string-1" ||
                       command == "set-schema-uint-7")) {
         const auto data = read_example(argv[2]);
