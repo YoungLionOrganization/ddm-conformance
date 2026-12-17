@@ -149,6 +149,26 @@ int write_example(const std::filesystem::path& output, const DocumentResult<std:
     return stream ? 0 : 1;
 }
 
+int write_list(std::string_view command, std::string_view key, const std::filesystem::path& output) {
+    if (key.size() != 1 || key.front() < '0' || key.front() > '5') {
+        return 2;
+    }
+    constexpr MetadataWidths widths{3, 3, 3, 3, 3};
+    const std::array text{B{0x41}, B{0x42}, command == "list-invalid" ? B{0xff} : B{0x43}};
+    const std::array items{RecordValueInput{ValueType::string, text}};
+    const auto count = command == "list-empty" ? 0U : 1U;
+    if (key == "5") {
+        const std::array fields{SchemaFieldInput{4, ValueType::string, 3}};
+        const std::array cells{std::optional{items[0]}};
+        const std::array rows{RecordInput{cells}};
+        return write_example(output, encode_record_sequence(Profile::standard, {7, 1}, fields,
+            std::span{rows}.first(count), SchemaLayout::inline_fields, widths));
+    }
+    return write_example(output, encode_sequence(Profile::standard,
+        static_cast<SequenceLayout>(key.front() - '0'), ValueType::string,
+        std::span{items}.first(count), widths));
+}
+
 int write_schema_boundary(std::string_view command, std::string_view key,
                           const std::filesystem::path& output) {
     const std::size_t width = key.ends_with("-1") ? 1 : key.ends_with("-8") ? 8 : 0;
@@ -323,6 +343,44 @@ int main(int argc, char** argv) {
         return 2;
     }
     const std::string_view command = argv[1];
+    if (argc == 4 && (command == "list-one" || command == "list-empty" || command == "list-invalid")) {
+        return write_list(command, argv[2], argv[3]);
+    }
+    if (argc == 3 && command == "visit-strings") {
+        const auto data = read_example(argv[2]);
+        auto opened = DocumentReader::open_memory(data);
+        if (const auto* problem = std::get_if<DocumentError>(&opened)) {
+            return error(*problem);
+        }
+        bool valid = true;
+        const auto problem = std::get<DocumentReader>(opened).visit_list(
+            [&](std::uint64_t ordinal, const FieldValue& item) {
+                valid = item.type == ValueType::string;
+                if (valid) {
+                    std::cout << std::dec << ordinal << ' ';
+                    hex(item.bytes);
+                }
+                return valid;
+            });
+        return problem ? error(*problem) : (valid ? 0 : 2);
+    }
+    if (argc == 3 && command == "list-registered") {
+        const std::array defs{FieldDefinition{5, "s", ValueType::string},
+                              FieldDefinition{9, "n", ValueType::unsigned_integer}};
+        constexpr std::array record{B{2}, B{9}, B{2}, B{0}, B{1}, B{5}, B{1}, B{0x41}};
+        const std::array values{RecordValueInput{ValueType::record, record}};
+        return write_example(argv[2], encode_registered_sequence(Profile::standard,
+            SequenceLayout::heterogeneous, ValueType::record, values, defs, {1, 1, 1, 1, 1}));
+    }
+    if (argc == 3 && command == "list-nullable") {
+        constexpr std::array accent{B{0xc3}, B{0xa9}};
+        constexpr std::array xy{B{0x58}, B{0x59}};
+        const std::array values{RecordValueInput{ValueType::string, {}},
+            RecordValueInput{ValueType::null, {}}, RecordValueInput{ValueType::string, accent},
+            RecordValueInput{ValueType::string, xy}};
+        return write_example(argv[2], encode_sequence(Profile::standard,
+            SequenceLayout::offsets, ValueType::string, values, {1, 1, 1, 1, 1}));
+    }
     if (argc == 4 && (command == "schema-row" || command == "schema-empty" ||
                       command == "schema-duplicate")) {
         return write_schema_boundary(command, argv[2], argv[3]);

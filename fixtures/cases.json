@@ -42,6 +42,42 @@
       {"command": ["field", "$output", "2"], "exit": 0, "stdout": "UINT 1 bytes 14\n"}
      ]}
    ]},
+  {"source": "standard-writer.md", "block": 1, "sha256": "85916af69821b2199d478fe4e473b45f13b4f4b81f2c5159b203f9091ebe259f", "profile": "StandardDDM", "version": "1.1", "layout": "mode 0 list", "authority": "BOOTSTRAP-DRAFT.md#standardddm-list-root-candidate", "review": "candidate",
+   "cases": [
+    {"id": "STD-WRITE-0", "assertions": [{"tool": "adapter", "command": ["list-one", "0", "$output"], "exit": 0, "output_mutations": []}, {"tool": "adapter", "command": ["visit-strings", "$input"], "exit": 0, "stdout": "0 41 42 43\n"}]},
+    {"id": "STD-WRITE-0-EMPTY", "mutations": [{"offset": 20, "before": "010000050000030000414243", "after": "000000"}], "assertions": [{"tool": "adapter", "command": ["list-empty", "0", "$output"], "exit": 0, "output_mutations": []}, {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM list root\n"}]},
+    {"id": "STD-WRITE-0-BAD-UTF8", "mutations": [{"offset": 31, "before": "43", "after": "ff"}], "assertions": [{"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_utf8"}, {"tool": "adapter", "command": ["list-invalid", "0", "$output"], "exit": 1, "error_code": "invalid_utf8", "output_absent": true}]}
+   ]},
+  {"source": "standard-writer.md", "block": 2, "sha256": "0606bb3f66a4854cebbe5b489833439b7906a90c9d93bc74887ee1908e2a4389", "profile": "StandardDDM", "version": "1.1", "layout": "mode 1 list", "authority": "BOOTSTRAP-DRAFT.md#standardddm-list-root-candidate", "review": "candidate",
+   "cases": [
+    {"id": "STD-WRITE-1", "assertions": [{"tool": "adapter", "command": ["list-one", "1", "$output"], "exit": 0, "output_mutations": []}, {"tool": "adapter", "command": ["visit-strings", "$input"], "exit": 0, "stdout": "0 41 42 43\n"}]},
+    {"id": "STD-WRITE-1-EMPTY", "mutations": [{"offset": 20, "before": "010000050000030000414243", "after": "000000050000"}], "assertions": [{"tool": "adapter", "command": ["list-empty", "1", "$output"], "exit": 0, "output_mutations": []}, {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM list root\n"}]},
+    {"id": "STD-WRITE-1-BAD-UTF8", "mutations": [{"offset": 31, "before": "43", "after": "ff"}], "assertions": [{"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_utf8"}, {"tool": "adapter", "command": ["list-invalid", "1", "$output"], "exit": 1, "error_code": "invalid_utf8", "output_absent": true}]}
+   ]},
+  {"source": "standard-writer.md", "block": 3, "sha256": "a87ce7db59c779acc7220d8b3cee63c24bfe057db268f41b8c54b1983a6fd9aa", "profile": "StandardDDM", "version": "1.1", "layout": "mode 2 list", "authority": "BOOTSTRAP-DRAFT.md#standardddm-list-root-candidate", "review": "candidate",
+   "cases": [
+    {"id": "STD-WRITE-2", "assertions": [{"tool": "adapter", "command": ["list-one", "2", "$output"], "exit": 0, "output_mutations": []}, {"tool": "adapter", "command": ["visit-strings", "$input"], "exit": 0, "stdout": "0 41 42 43\n"}]},
+    {"id": "STD-WRITE-2-EMPTY", "mutations": [{"offset": 20, "before": "010000050000030000414243", "after": "000000050000010000"}], "assertions": [{"tool": "adapter", "command": ["list-empty", "2", "$output"], "exit": 0, "output_mutations": []}, {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM list root\n"}]},
+    {"id": "STD-WRITE-2-BAD-UTF8", "mutations": [{"offset": 31, "before": "43", "after": "ff"}], "assertions": [{"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_utf8"}, {"tool": "adapter", "command": ["list-invalid", "2", "$output"], "exit": 1, "error_code": "invalid_utf8", "output_absent": true}]}
+   ]},
+  {"source": "standard-writer.md", "block": 4, "sha256": "f75a40542cfa94b4bba11d8d4ad25261aa4a7ce6438a76599f219d7ef940d401", "profile": "StandardDDM", "version": "1.1", "layout": "mode 3 list", "authority": "FORMAT-1.1.md#dynamic-and-opaque-fields", "review": "candidate",
+   "cases": [
+    {"id": "STD-WRITE-3", "assertions": [{"tool": "adapter", "command": ["list-one", "3", "$output"], "exit": 0, "output_mutations": []}, {"tool": "adapter", "command": ["visit-strings", "$input"], "exit": 0, "stdout": "0 41 42 43\n"}]},
+    {"id": "STD-WRITE-3-EMPTY", "mutations": [{"offset": 20, "before": "010000050000010000010000030000414243", "after": "000000050000000000"}], "assertions": [{"tool": "adapter", "command": ["list-empty", "3", "$output"], "exit": 0, "output_mutations": []}, {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM list root\n"}]},
+    {"id": "STD-WRITE-3-BAD-UTF8", "mutations": [{"offset": 37, "before": "43", "after": "ff"}], "assertions": [{"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_utf8"}, {"tool": "adapter", "command": ["list-invalid", "3", "$output"], "exit": 1, "error_code": "invalid_utf8", "output_absent": true}]}
+   ]},
+  {"source": "standard-writer.md", "block": 5, "sha256": "6ea59bc9ac8020d81322b94110d04d704361bb560e393614b8537a111f697fe6", "profile": "StandardDDM", "version": "1.1", "layout": "mode 4 list", "authority": "BOOTSTRAP-DRAFT.md#offset-indexed-standardddm-lists", "review": "candidate",
+   "cases": [
+    {"id": "STD-WRITE-4", "assertions": [{"tool": "adapter", "command": ["list-one", "4", "$output"], "exit": 0, "output_mutations": []}, {"tool": "adapter", "command": ["visit-strings", "$input"], "exit": 0, "stdout": "0 41 42 43\n"}]},
+    {"id": "STD-WRITE-4-EMPTY", "mutations": [{"offset": 20, "before": "01000005000000000000030000414243", "after": "00000005000000000000"}], "assertions": [{"tool": "adapter", "command": ["list-empty", "4", "$output"], "exit": 0, "output_mutations": []}, {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM list root\n"}]},
+    {"id": "STD-WRITE-4-BAD-UTF8", "mutations": [{"offset": 35, "before": "43", "after": "ff"}], "assertions": [{"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_utf8"}, {"tool": "adapter", "command": ["list-invalid", "4", "$output"], "exit": 1, "error_code": "invalid_utf8", "output_absent": true}]}
+   ]},
+  {"source": "standard-writer.md", "block": 6, "sha256": "bf50bbb73b8b28e72d7bd6bcc06fd96c2bb62ec4fcbb9da5cb29c100bc336673", "profile": "StandardDDM", "version": "1.1", "layout": "mode 5 list", "authority": "FORMAT-1.1.md#dynamic-and-opaque-fields", "review": "candidate",
+   "cases": [
+    {"id": "STD-WRITE-5", "assertions": [{"tool": "adapter", "command": ["list-one", "5", "$output"], "exit": 0, "output_mutations": []}, {"command": ["record", "$input", "0", "4"], "exit": 0, "stdout": "STRING 3 bytes 41 42 43\n"}]},
+    {"id": "STD-WRITE-5-EMPTY", "mutations": [{"offset": 20, "before": "010000070000010000010000040000050000030000414243", "after": "000000070000010000010000040000050000030000"}], "assertions": [{"tool": "adapter", "command": ["list-empty", "5", "$output"], "exit": 0, "output_mutations": []}, {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM list root\n"}]},
+    {"id": "STD-WRITE-5-BAD-UTF8", "mutations": [{"offset": 43, "before": "43", "after": "ff"}], "assertions": [{"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_utf8"}, {"tool": "adapter", "command": ["list-invalid", "5", "$output"], "exit": 1, "error_code": "invalid_utf8", "output_absent": true}]}
+   ]},
   {"source": "standard-list.md", "block": 1, "sha256": "9c404f253a84765bdaf4e919f4e7b88603834c09d81305cc59e417e3fed5ffca", "profile": "StandardDDM", "version": "1.0", "layout": "heterogeneous list", "authority": "BOOTSTRAP-DRAFT.md#standardddm-list-root-candidate", "review": "candidate",
    "cases": [
     {"id": "STD-HET-001",
@@ -653,6 +689,7 @@
    ]},
   {"source": "complete-layouts.md", "block": 1, "sha256": "b63c1ad96f1e2e035fc4736c8dd63eb169eff9f6d41d815ab247157cb9b2011b", "profile": "StandardDDM", "version": "1.0", "layout": "offset indexed nullable list", "authority": "BOOTSTRAP-DRAFT.md#offset-indexed-standardddm-lists", "review": "candidate",
    "cases": [
+    {"id": "STD-WRITE-NULLABLE", "assertions": [{"tool": "adapter", "command": ["list-nullable", "$output"], "exit": 0, "output_mutations": [{"offset": 5, "before": "00", "after": "01"}]}]},
     {"id": "STD-OFFSETS",
      "assertions": [
       {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM list root\n"},
@@ -827,6 +864,7 @@
     "authority": "FORMAT-1.1.md#list-root-field-registry",
     "review": "candidate",
     "cases": [
+    {"id": "STD-WRITE-REGISTRY", "assertions": [{"tool": "adapter", "command": ["list-registered", "$output"], "exit": 0, "output_mutations": []}]},
       {
         "id": "STD-LIST-REGISTRY",
         "assertions": [
