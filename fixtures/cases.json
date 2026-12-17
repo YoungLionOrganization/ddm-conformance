@@ -168,6 +168,106 @@
       {"command": ["field", "$input", "3"], "exit": 0, "stdout": "TIMESTAMP 1 bytes ff\n"},
       {"command": ["field", "$input", "4"], "exit": 0, "stdout": "DURATION 1 bytes 01\n"}
      ]},
+    {"id": "STD-FLOAT32-ZERO", "mutations": [{"offset": 35, "before": "040000803f", "after": "0400000000"}],
+     "assertions": [
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "FLOAT 4 bytes 00 00 00 00\n"},
+      {"tool": "adapter", "command": ["canonical-field", "$input", "1"], "exit": 0, "stdout": "04 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n"}
+     ]},
+    {"id": "STD-FLOAT32-NEG-ZERO", "mutations": [{"offset": 35, "before": "040000803f", "after": "0400000080"}],
+     "assertions": [
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "FLOAT 4 bytes 00 00 00 80\n"},
+      {"tool": "adapter", "command": ["canonical-field", "$input", "1"], "exit": 0, "stdout": "04 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n"}
+     ]},
+    {"id": "STD-FLOAT32-MIN-SUBNORMAL", "mutations": [{"offset": 35, "before": "040000803f", "after": "0401000000"}],
+     "assertions": [
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "FLOAT 4 bytes 01 00 00 00\n"},
+      {"tool": "adapter", "command": ["canonical-field", "$input", "1"], "exit": 0, "stdout": "04 08 00 00 00 00 00 00 00 00 00 00 00 00 00 a0 36\n"}
+     ]},
+    {"id": "STD-FLOAT32-MAX-SUBNORMAL", "mutations": [{"offset": 35, "before": "040000803f", "after": "04ffff7f00"}],
+     "assertions": [
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "FLOAT 4 bytes ff ff 7f 00\n"},
+      {"tool": "adapter", "command": ["canonical-field", "$input", "1"], "exit": 0, "stdout": "04 08 00 00 00 00 00 00 00 00 00 00 c0 ff ff 0f 38\n"}
+     ]},
+    {"id": "STD-FLOAT32-MIN-NORMAL", "mutations": [{"offset": 35, "before": "040000803f", "after": "0400008000"}],
+     "assertions": [
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "FLOAT 4 bytes 00 00 80 00\n"},
+      {"tool": "adapter", "command": ["canonical-field", "$input", "1"], "exit": 0, "stdout": "04 08 00 00 00 00 00 00 00 00 00 00 00 00 00 10 38\n"}
+     ]},
+    {"id": "STD-FLOAT32-MAX-FINITE", "mutations": [{"offset": 35, "before": "040000803f", "after": "04ffff7f7f"}],
+     "assertions": [
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "FLOAT 4 bytes ff ff 7f 7f\n"},
+      {"tool": "adapter", "command": ["canonical-field", "$input", "1"], "exit": 0, "stdout": "04 08 00 00 00 00 00 00 00 00 00 00 e0 ff ff ef 47\n"}
+     ]},
+    {"id": "STD-FLOAT32-INF", "mutations": [{"offset": 35, "before": "040000803f", "after": "040000807f"}],
+     "assertions": [
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "FLOAT 4 bytes 00 00 80 7f\n"},
+      {"tool": "adapter", "command": ["canonical-field", "$input", "1"], "exit": 0, "stdout": "04 08 00 00 00 00 00 00 00 00 00 00 00 00 00 f0 7f\n"}
+     ]},
+    {"id": "STD-FLOAT32-NEG-INF", "mutations": [{"offset": 35, "before": "040000803f", "after": "04000080ff"}],
+     "assertions": [
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "FLOAT 4 bytes 00 00 80 ff\n"},
+      {"tool": "adapter", "command": ["canonical-field", "$input", "1"], "exit": 0, "stdout": "04 08 00 00 00 00 00 00 00 00 00 00 00 00 00 f0 ff\n"}
+     ]},
+    {"id": "STD-FLOAT32-SNAN", "mutations": [{"offset": 35, "before": "040000803f", "after": "040100807f"}],
+     "assertions": [
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "FLOAT 4 bytes 01 00 80 7f\n"},
+      {"tool": "adapter", "command": ["canonical-field", "$input", "1"], "exit": 0, "stdout": "04 08 00 00 00 00 00 00 00 00 00 00 00 00 00 f8 7f\n"}
+     ]},
+    {"id": "STD-FLOAT32-NEG-QNAN", "mutations": [{"offset": 35, "before": "040000803f", "after": "044523c1ff"}],
+     "assertions": [
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "FLOAT 4 bytes 45 23 c1 ff\n"},
+      {"tool": "adapter", "command": ["canonical-field", "$input", "1"], "exit": 0, "stdout": "04 08 00 00 00 00 00 00 00 00 00 00 00 00 00 f8 7f\n"}
+     ]},
+    {"id": "STD-FLOAT64-ZERO", "mutations": [{"offset": 35, "before": "040000803f", "after": "080000000000000000"}],
+     "assertions": [
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "FLOAT 8 bytes 00 00 00 00 00 00 00 00\n"},
+      {"tool": "adapter", "command": ["canonical-field", "$input", "1"], "exit": 0, "stdout": "04 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n"}
+     ]},
+    {"id": "STD-FLOAT64-NEG-ZERO", "mutations": [{"offset": 35, "before": "040000803f", "after": "080000000000000080"}],
+     "assertions": [
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "FLOAT 8 bytes 00 00 00 00 00 00 00 80\n"},
+      {"tool": "adapter", "command": ["canonical-field", "$input", "1"], "exit": 0, "stdout": "04 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n"}
+     ]},
+    {"id": "STD-FLOAT64-MIN-SUBNORMAL", "mutations": [{"offset": 35, "before": "040000803f", "after": "080100000000000000"}],
+     "assertions": [
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "FLOAT 8 bytes 01 00 00 00 00 00 00 00\n"},
+      {"tool": "adapter", "command": ["canonical-field", "$input", "1"], "exit": 0, "stdout": "04 08 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00\n"}
+     ]},
+    {"id": "STD-FLOAT64-MAX-SUBNORMAL", "mutations": [{"offset": 35, "before": "040000803f", "after": "08ffffffffffff0f00"}],
+     "assertions": [
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "FLOAT 8 bytes ff ff ff ff ff ff 0f 00\n"},
+      {"tool": "adapter", "command": ["canonical-field", "$input", "1"], "exit": 0, "stdout": "04 08 00 00 00 00 00 00 00 ff ff ff ff ff ff 0f 00\n"}
+     ]},
+    {"id": "STD-FLOAT64-MIN-NORMAL", "mutations": [{"offset": 35, "before": "040000803f", "after": "080000000000001000"}],
+     "assertions": [
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "FLOAT 8 bytes 00 00 00 00 00 00 10 00\n"},
+      {"tool": "adapter", "command": ["canonical-field", "$input", "1"], "exit": 0, "stdout": "04 08 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00\n"}
+     ]},
+    {"id": "STD-FLOAT64-MAX-FINITE", "mutations": [{"offset": 35, "before": "040000803f", "after": "08ffffffffffffef7f"}],
+     "assertions": [
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "FLOAT 8 bytes ff ff ff ff ff ff ef 7f\n"},
+      {"tool": "adapter", "command": ["canonical-field", "$input", "1"], "exit": 0, "stdout": "04 08 00 00 00 00 00 00 00 ff ff ff ff ff ff ef 7f\n"}
+     ]},
+    {"id": "STD-FLOAT64-INF", "mutations": [{"offset": 35, "before": "040000803f", "after": "08000000000000f07f"}],
+     "assertions": [
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "FLOAT 8 bytes 00 00 00 00 00 00 f0 7f\n"},
+      {"tool": "adapter", "command": ["canonical-field", "$input", "1"], "exit": 0, "stdout": "04 08 00 00 00 00 00 00 00 00 00 00 00 00 00 f0 7f\n"}
+     ]},
+    {"id": "STD-FLOAT64-NEG-INF", "mutations": [{"offset": 35, "before": "040000803f", "after": "08000000000000f0ff"}],
+     "assertions": [
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "FLOAT 8 bytes 00 00 00 00 00 00 f0 ff\n"},
+      {"tool": "adapter", "command": ["canonical-field", "$input", "1"], "exit": 0, "stdout": "04 08 00 00 00 00 00 00 00 00 00 00 00 00 00 f0 ff\n"}
+     ]},
+    {"id": "STD-FLOAT64-SNAN", "mutations": [{"offset": 35, "before": "040000803f", "after": "08010000000000f07f"}],
+     "assertions": [
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "FLOAT 8 bytes 01 00 00 00 00 00 f0 7f\n"},
+      {"tool": "adapter", "command": ["canonical-field", "$input", "1"], "exit": 0, "stdout": "04 08 00 00 00 00 00 00 00 00 00 00 00 00 00 f8 7f\n"}
+     ]},
+    {"id": "STD-FLOAT64-NEG-QNAN", "mutations": [{"offset": 35, "before": "040000803f", "after": "08bc9a78563412f8ff"}],
+     "assertions": [
+      {"command": ["field", "$input", "1"], "exit": 0, "stdout": "FLOAT 8 bytes bc 9a 78 56 34 12 f8 ff\n"},
+      {"tool": "adapter", "command": ["canonical-field", "$input", "1"], "exit": 0, "stdout": "04 08 00 00 00 00 00 00 00 00 00 00 00 00 00 f8 7f\n"}
+     ]},
     {"id": "STD-SCALARS-EMPTY-EXPONENT", "mutations": [{"offset": 45, "before": "01", "after": "00"}],
      "assertions": [
       {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}
