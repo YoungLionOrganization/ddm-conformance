@@ -280,6 +280,18 @@ int main(int argc, char** argv) {
         return 2;
     }
     const std::string_view command = argv[1];
+    if (argc == 4 && (command == "replace-schema-string-8" || command == "replace-schema-string-1" ||
+                      command == "set-schema-uint-7")) {
+        const auto data = read_example(argv[2]);
+        if (command == "set-schema-uint-7") {
+            constexpr std::array value{B{43}};
+            return write_example(argv[3], replace_schema_field(data, 0, 7,
+                RecordValueInput{ValueType::unsigned_integer, value}));
+        }
+        constexpr std::array value{B{0x58}, B{0x59}};
+        return write_example(argv[3], replace_schema_field(data, 0, command == "replace-schema-string-8" ? 8 : 1,
+            RecordValueInput{ValueType::string, value}));
+    }
     if (argc == 4 && (command == "append-schema-copy" || command == "erase-first-schema-row")) {
         const auto data = read_example(argv[2]);
         if (command == "erase-first-schema-row") {

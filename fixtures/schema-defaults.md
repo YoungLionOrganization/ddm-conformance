@@ -18,3 +18,7 @@ default bit makes the schema invalid.
 SCH-DEFAULTS-ERASE-FIRST removes the four bytes at 34–37 and changes the
 count at 19 to 01 00. The surviving row has presence set and validity
 clear. Resolved field 7 remains NULL instead of taking the default.
+
+SCH-DEFAULTS-SET turns the absent field into a stored UINT(43). The first
+frame becomes 03 00 01 01 2B (length, presence, validity and value).
+The descriptor default stays 42 and the neighboring explicit null survives.

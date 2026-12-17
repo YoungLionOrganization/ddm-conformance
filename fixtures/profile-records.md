@@ -37,3 +37,7 @@ original row. The count at 19 becomes 02 00. The appended STRING occupies
 offset 49. SCH-INLINE-ERASE-TRUNCATED removes the last payload byte from
 the input. Erasing the damaged row must report truncated_input before
 writing any output.
+
+SCH-INLINE-GROW changes field 8 to "XY" (58 59). The record payload at
+36 grows to seven bytes. Its length prefix at 34 and the field length
+at 39 both grow by one. The DDM 1.0 header and three-byte UINT stay fixed.

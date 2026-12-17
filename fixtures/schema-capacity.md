@@ -14,3 +14,8 @@ to make the overflow slot invalid.
 SCH-CAPACITY-APPEND copies bytes 26–34 after the first record and changes
 the count at 18 to two. The second tail begins at 41. Its stored overflow
 offset remains zero because the origin belongs to that record.
+
+SCH-CAPACITY-COMPACT shrinks "ABC" to "XY". The new length equals the
+capacity of two. The frame at 26 becomes 05 00 02 00 58 59 (record
+length, inline kind, payload length, zero offset and two bytes). There
+is no remaining overflow tail.
