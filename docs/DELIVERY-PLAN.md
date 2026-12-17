@@ -35,3 +35,22 @@ now requests verification for both provider configurations. The next
 evidence for step 4 is an independent review of the capability contract
 and the expected provider outcomes. Keep 3.1.7 open until that review and
 the required build matrix are recorded.
+
+## Implementation checkpoints and next work
+
+1. Core `a60a90e` and the [Standard writer worksheet](../fixtures/standard-writer.md)
+   exercise modes 0–5 and one-pass reads for modes 0–4. Both local provider
+   builds passed 238 cases each. The combined audit covered 457 assertions.
+   This includes [Schema writer boundaries](../fixtures/schema-writer.md),
+   row and field edits and FLOAT cases. Independent review remains open.
+2. Bind the release check to the corpus revision used in CI. Demonstrate
+   rejection of mismatched evidence and preserve the candidate-only path.
+   Obtain independent review of both provider outcomes before any release.
+3. Expand profile coverage with bounded random access and malformed tails.
+   Compare repeated reads against sequential results under explicit memory
+   limits. Then exercise migration preflight with unchanged source bytes
+   on rejected conversions. Keep format-dependent changes behind decisions
+   in the specification.
+4. Before moving to storage and DB integration, repeat the matrix on frozen
+   revisions, document unsupported operations and check that incomplete
+   evidence still blocks publication.
