@@ -14,3 +14,7 @@ returns UINT(42). The second record contains an explicit NULL. Both lookup
 methods return NULL. Record index 2 is out of range and returns absence
 in either method. Clearing the optional bit at byte 30 while retaining the
 default bit makes the schema invalid.
+
+SCH-DEFAULTS-ERASE-FIRST removes the four bytes at 34–37 and changes the
+count at 19 to 01 00. The surviving row has presence set and validity
+clear. Resolved field 7 remains NULL instead of taking the default.

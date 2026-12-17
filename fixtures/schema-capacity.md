@@ -10,3 +10,7 @@ The record's five-byte slot refers to the three-byte overflow payload
 "ABC". Set the overflow offset at byte 29 to one to make the region
 noncontiguous. Set the first inline padding byte at byte 30 to one
 to make the overflow slot invalid.
+
+SCH-CAPACITY-APPEND copies bytes 26–34 after the first record and changes
+the count at 18 to two. The second tail begins at 41. Its stored overflow
+offset remains zero because the origin belongs to that record.

@@ -292,6 +292,13 @@
    ]},
   {"source": "profile-records.md", "block": 1, "sha256": "44f949af3f0a327421ff8c9a17af1f1970fdc444d6135de272cae718e3dc8acd", "profile": "SchemaDDM", "version": "1.0", "layout": "fixed and inline record", "authority": "BOOTSTRAP-DRAFT.md#schema-directed-record-sequences", "review": "candidate",
    "cases": [
+    {"id": "SCH-INLINE-APPEND", "assertions": [
+      {"tool": "adapter", "command": ["append-schema-copy", "$input", "$output"], "exit": 0, "output_mutations": [{"offset": 19, "before": "0100", "after": "0200"}, {"offset": 42, "before": "", "after": "0600000100010041"}]},
+      {"command": ["record", "$output", "1", "8"], "exit": 0, "stdout": "STRING 1 bytes 41\n"}
+    ]},
+    {"id": "SCH-INLINE-ERASE-TRUNCATED", "mutations": [{"offset": 41, "before": "41", "after": ""}], "assertions": [
+      {"tool": "adapter", "command": ["erase-first-schema-row", "$input", "$output"], "exit": 1, "error_code": "truncated_input", "output_absent": true}
+    ]},
     {"id": "SCH-INLINE-FRAMING",
      "assertions": [
       {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid SchemaDDM list root\n"},
@@ -326,6 +333,10 @@
    ]},
   {"source": "schema-defaults.md", "block": 1, "sha256": "7ae5e40e36803479160e73acdad8c0bbf4ecd02d4bb8c30a5c179dbe6eb2553e", "profile": "SchemaDDM", "version": "1.1", "layout": "nullable optional with defaults", "authority": "FORMAT-1.1.md#schemaddm-defaults", "review": "candidate",
    "cases": [
+    {"id": "SCH-DEFAULTS-ERASE-FIRST", "assertions": [
+      {"tool": "adapter", "command": ["erase-first-schema-row", "$input", "$output"], "exit": 0, "output_mutations": [{"offset": 19, "before": "0200", "after": "0100"}, {"offset": 34, "before": "02000000", "after": ""}]},
+      {"command": ["record", "$output", "0", "7", "--resolved"], "exit": 0, "stdout": "NULL 0 bytes\n"}
+    ]},
     {"id": "SCH-DEFAULTS-FRAMING",
      "assertions": [
       {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid SchemaDDM list root\n"},
@@ -356,6 +367,10 @@
    ]},
   {"source": "schema-capacity.md", "block": 1, "sha256": "464c91be9f7d12d46ebcb96e2f31b0790e17133bd564e11a84bfa86e281d4125", "profile": "SchemaDDM", "version": "1.1", "layout": "capacity slot with overflow", "authority": "FORMAT-1.1.md#schemaddm-capacity-slots-with-overflow-storage", "review": "candidate",
    "cases": [
+    {"id": "SCH-CAPACITY-APPEND", "assertions": [
+      {"tool": "adapter", "command": ["append-schema-copy", "$input", "$output"], "exit": 0, "output_mutations": [{"offset": 18, "before": "01", "after": "02"}, {"offset": 35, "before": "", "after": "080103000000414243"}]},
+      {"command": ["record", "$output", "1", "1"], "exit": 0, "stdout": "STRING 3 bytes 41 42 43\n"}
+    ]},
     {"id": "SCH-CAPACITY-FRAMING",
      "assertions": [
       {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid SchemaDDM list root\n"},

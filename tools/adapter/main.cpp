@@ -280,6 +280,18 @@ int main(int argc, char** argv) {
         return 2;
     }
     const std::string_view command = argv[1];
+    if (argc == 4 && (command == "append-schema-copy" || command == "erase-first-schema-row")) {
+        const auto data = read_example(argv[2]);
+        if (command == "erase-first-schema-row") {
+            return write_example(argv[3], splice_schema_records(data, 0, 1));
+        }
+        const auto opened = DocumentReader::open_memory(data);
+        if (const auto* problem = std::get_if<DocumentError>(&opened)) {
+            return error(*problem);
+        }
+        const auto count = std::get<DocumentReader>(opened).info().entry_count;
+        return write_example(argv[3], splice_schema_records(data, count, 0, data));
+    }
     if ((argc == 3 && command == "custom-canonical") ||
         (argc == 4 && command == "compare-custom-canonical")) {
         const auto first = custom_canonical(argv[2]);

@@ -29,3 +29,11 @@ The first record covers offsets 34 through 37. It yields UINT(255) and
 BOOL(false). The second record starts at offset 38. It yields UINT(256)
 and BOOL(true). Removing the last byte makes the fixed-record extent
 shorter than the two active records declared in the descriptor.
+
+### Record edits · 7.1.1
+
+SCH-INLINE-APPEND duplicates the eight bytes at offsets 34–41 after the
+original row. The count at 19 becomes 02 00. The appended STRING occupies
+offset 49. SCH-INLINE-ERASE-TRUNCATED removes the last payload byte from
+the input. Erasing the damaged row must report truncated_input before
+writing any output.
