@@ -551,6 +551,27 @@
       {"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}
      ]}
    ]},
+  {"source": "packed-choice.md", "block": 1, "sha256": "4b74abd7c359d80a475343e8eb7c19db4676b564e92ef36223c5ca1a861a8a8c", "profile": "PackedDDM", "version": "1.1", "layout": "UINT choice mode 1", "authority": "BOOTSTRAP-DRAFT.md#packedddm-scalar-sequence-candidate", "review": "candidate",
+   "cases": [
+    {"id": "PCK-CHOICE-1", "assertions": [{"tool": "adapter", "command": ["uint-choice", "1", "$output"], "exit": 0, "stdout": "1 29 29 31 26\n", "output_mutations": []}]},
+    {"id": "PCK-CHOICE-1-CAP", "assertions": [{"tool": "adapter", "command": ["uint-short", "1", "$output"], "exit": 1, "error_code": "resource_limit", "output_absent": true}]}
+   ]},
+  {"source": "packed-choice.md", "block": 2, "sha256": "20a9f8909b4a5434ee60fec2bcacc46efd6bcdb703426e6ecc5abb3e9bb2e7e2", "profile": "PackedDDM", "version": "1.1", "layout": "UINT choice mode 2", "authority": "BOOTSTRAP-DRAFT.md#packedddm-scalar-sequence-candidate", "review": "candidate",
+   "cases": [
+    {"id": "PCK-CHOICE-2", "assertions": [{"tool": "adapter", "command": ["uint-choice", "2", "$output"], "exit": 0, "stdout": "2 29 29 31 26\n", "output_mutations": []}]},
+    {"id": "PCK-CHOICE-2-CAP", "assertions": [{"tool": "adapter", "command": ["uint-short", "2", "$output"], "exit": 1, "error_code": "resource_limit", "output_absent": true}]}
+   ]},
+  {"source": "packed-choice.md", "block": 3, "sha256": "a33fc1c040ca2a8e0fc5abc07ca6b89e52b7d785011b1ce9f643c51e7a126868", "profile": "PackedDDM", "version": "1.1", "layout": "UINT choice mode 7", "authority": "FORMAT-1.1.md#packedddm-run-length-encoded-sequence", "review": "candidate",
+   "cases": [
+    {"id": "PCK-CHOICE-7", "assertions": [{"tool": "adapter", "command": ["uint-choice", "7", "$output"], "exit": 0, "stdout": "7 29 29 31 26\n", "output_mutations": []}]},
+    {"id": "PCK-CHOICE-7-CAP", "assertions": [{"tool": "adapter", "command": ["uint-short", "7", "$output"], "exit": 1, "error_code": "resource_limit", "output_absent": true}]}
+   ]},
+  {"source": "packed-choice.md", "block": 4, "sha256": "d5084a96bbcab995c878c2a3cf5507c5c3fcf477779002400a84af4daa7dcee2", "profile": "PackedDDM", "version": "1.1", "layout": "UINT choice mode 8", "authority": "FORMAT-1.1.md#packedddm-bit-packed-uint-sequence", "review": "candidate",
+   "cases": [
+    {"id": "PCK-CHOICE-8", "assertions": [{"tool": "adapter", "command": ["uint-choice", "8", "$output"], "exit": 0, "stdout": "8 29 29 31 26\n", "output_mutations": []}]},
+    {"id": "PCK-CHOICE-8-CAP", "assertions": [{"tool": "adapter", "command": ["uint-short", "8", "$output"], "exit": 1, "error_code": "resource_limit", "output_absent": true}]},
+    {"id": "PCK-CHOICE-8-AUTO", "assertions": [{"tool": "adapter", "command": ["uint-choice", "auto", "$output"], "exit": 0, "stdout": "8 29 29 31 26\n", "output_mutations": []}]}
+   ]},
   {"source": "packed-bits.md", "block": 1, "sha256": "0906a51a74619bcfa7c3f5ecb9715f6258c9f49ded75214191537dfbf940f049", "profile": "PackedDDM", "version": "1.1", "layout": "bit packed uint", "authority": "FORMAT-1.1.md#packedddm-bit-packed-uint-sequence", "review": "candidate",
    "cases": [
     {"id": "PCK-BITS",

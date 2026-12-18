@@ -361,6 +361,27 @@ int main(int argc, char** argv) {
     if (argc == 4 && (command == "list-one" || command == "list-empty" || command == "list-invalid")) {
         return write_list(command, argv[2], argv[3]);
     }
+    if (argc == 4 && (command == "uint-choice" || command == "uint-short")) {
+        constexpr std::array<std::uint64_t, 4> values{1, 1, 256, 7};
+        const std::string_view key = argv[2];
+        std::optional<PackedUIntLayout> requested;
+        if (key != "auto") {
+            if (key.size() != 1 || std::string_view("1278").find(key.front()) == std::string_view::npos) {
+                return 2;
+            }
+            requested = static_cast<PackedUIntLayout>(key.front() - '0');
+        }
+        const auto size = key == "7" ? 31U : key == "1" || key == "2" ? 29U : 26U;
+        auto result = encode_packed_uint(values, command == "uint-short" ? size - 1 : size, {}, {}, requested);
+        if (const auto* problem = std::get_if<DocumentError>(&result)) {
+            return error(*problem);
+        }
+        auto& encoded = std::get<EncodedPackedUInt>(result);
+        const auto& plan = encoded.plan;
+        std::cout << static_cast<unsigned>(plan.layout) << ' ' << plan.variable_bytes << ' '
+                  << plan.fixed_bytes << ' ' << plan.run_length_bytes << ' ' << plan.bit_packed_bytes << '\n';
+        return write_example(argv[3], std::move(encoded.bytes));
+    }
     if (argc == 3 && (command == "require-4" || command == "less-6-4")) {
         const auto opened = DocumentReader::open_file(argv[2]);
         if (const auto* problem = std::get_if<DocumentError>(&opened)) {
