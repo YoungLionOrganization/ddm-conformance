@@ -236,6 +236,66 @@ def coverage_rows(results):
     return rows
 
 
+# Attribute evidence only to the command under test. Conversions, edits,
+# analysis and snapshots are not direct coverage of a profile writer.
+OPERATIONS = {
+    "read": frozenset("""field nested-field element element-field record feature section-bytes
+        stream-section indexed-reverse visit-strings lazy-list mapped-field blob-range blob-fixture
+        open-schema-catalog""".split()),
+    "write": frozenset("""write-standard write-packed write-schema write-container write-schema-catalog
+        write-block-manifest write-streamed-block-manifest write-authenticated-stream stream-container
+        list-one list-empty list-invalid list-nullable list-registered schema-row schema-empty
+        schema-duplicate uint-choice uint-short""".split()),
+    "validate": frozenset("validate fixture-auth less-6-4 require-4".split()),
+    "other": frozenset(),
+}
+
+
+def operation_matrix(results):
+    dimensions = ("profile", "version", "layout", "review")
+    groups = {}
+    for case in results:
+        key = tuple(case.get(name) for name in dimensions)
+        group = groups.setdefault(key, {name: [] for name in OPERATIONS})
+        for op in case.get("operations", []):
+            command = op["expected"]["command"][0]
+            role = next((role for role, commands in OPERATIONS.items() if command in commands), "other")
+            group[role].append(op)
+    rows = []
+    for key, group in groups.items():
+        cells = {}
+        for role, operations in group.items():
+            counts = status_counts(operations)
+            status = next((s for s in ("ERROR", "FAIL", "NOT_TESTED", "PASS") if counts[s]), "NOT_TESTED")
+            cells[role] = {"status": status, "counts": counts,
+                           "expected_nonzero": sum(op["expected"]["exit"] != 0 for op in operations)}
+        rows.append({**dict(zip(dimensions, key)), "cells": cells})
+    return rows
+
+
+def render_matrix(rows, providers):
+    def text(value):
+        return str(value or "unassigned").replace("|", "&#124;").replace("\n", " ")
+
+    def label(cell):
+        total = sum(cell["counts"].values())
+        if not total:
+            return "NOT_TESTED"
+        return f'{cell["status"]} {total} ({cell["expected_nonzero"]})'
+
+    enabled = ", ".join(sorted(name for name, flag in providers.items() if flag)) or "none"
+    lines = ["## Candidate operation coverage", "", f"Enabled providers: {enabled}", "",
+             "Cells show status, selected checks and (expected nonzero exits). "
+             "NOT_TESTED without counts means no selected check. See JSON for exclusions and individual results.",
+             "", "| Profile | Version | Layout | Review | Read | Write | Validate | Other |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for row in rows:
+        values = [text(row[name]) for name in ("profile", "version", "layout", "review")]
+        values.extend(label(row["cells"][role]) for role in OPERATIONS)
+        lines.append("| " + " | ".join(values) + " |")
+    return "\n".join(lines) + "\n"
+
+
 def unique_keys(pairs):
     values = dict(pairs)
     if len(values) != len(pairs):
@@ -263,6 +323,7 @@ def main():
     parser.add_argument("--cli", type=Path, required=True, help="path to ddm-inspect")
     parser.add_argument("--adapter", type=Path, help="path to the independently built C++ adapter")
     parser.add_argument("--report", type=Path, help="write the observed results as JSON")
+    parser.add_argument("--matrix", type=Path, help="write Markdown operation coverage")
     parser.add_argument("--implementation-revision", help="implementation revision to record in the report")
     parser.add_argument("--verify-providers", action="store_true",
                         help="require the CLI and any supplied adapter to confirm the provider flags")
@@ -304,6 +365,9 @@ def main():
             if operation["status"] != "PASS":
                 print(f"  {json.dumps(operation, ensure_ascii=False)}")
     print(" | ".join(f"{status}: {count}" for status, count in summary.items()))
+    matrix = operation_matrix(results)
+    if args.matrix is not None:
+        args.matrix.write_text(render_matrix(matrix, providers), encoding="utf-8")
     if args.report is not None:
         report = {"report_version": 1, "manifest_sha256": manifest_digest, "cli": str(cli),
                   "spec_revision": manifest["spec_revision"], "providers": providers,
@@ -313,7 +377,7 @@ def main():
                   "platform": platform.platform(),
                   "execution_timeout_seconds": EXECUTION_TIMEOUT,
                   "runner_sha256": digest(Path(__file__).read_bytes()),
-                  "coverage": coverage_rows(results),
+                  "coverage": coverage_rows(results), "operation_matrix": matrix,
                   "invocation": sys.argv, "summary": summary, "cases": results}
         args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return 1 if summary["FAIL"] or summary["ERROR"] else 0

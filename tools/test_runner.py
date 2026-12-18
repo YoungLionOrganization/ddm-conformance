@@ -97,6 +97,31 @@ def test_coverage_groups() -> None:
     assert sum(rows[-1]["operations"].values()) == 0
 
 
+def test_operation_matrix() -> None:
+    def op(command, status="PASS", exit_code=0):
+        return {"expected": {"command": [command], "exit": exit_code}, "status": status}
+
+    case = {"profile": "StandardDDM", "version": "1.0", "review": "candidate", "layout": "a|b"}
+    rows = run_vectors.operation_matrix([
+        {**case, "operations": [op("validate", exit_code=1), op("analyze"), op("field")]},
+        {**case, "operations": [op("field", "NOT_TESTED"), op("convert")]},
+        {**case, "version": "1.1", "operations": [op("list-one"), op("list-empty", "FAIL"),
+                                                 op("validate", "ERROR")]},
+        {**case, "profile": "MappedDDM", "operations": []},
+    ])
+    assert len(rows) == 3
+    first = rows[0]["cells"]
+    assert first["read"]["status"] == "NOT_TESTED" and first["read"]["counts"]["PASS"] == 1
+    assert first["write"]["status"] == "NOT_TESTED" and not sum(first["write"]["counts"].values())
+    assert first["validate"]["expected_nonzero"] == 1 and first["other"]["counts"]["PASS"] == 2
+    assert rows[1]["cells"]["write"]["status"] == "FAIL"
+    assert rows[1]["cells"]["validate"]["status"] == "ERROR"
+    assert all(cell["status"] == "NOT_TESTED" for cell in rows[2]["cells"].values())
+    markdown = run_vectors.render_matrix(rows, {"openssl": True, "zstd": False})
+    assert "a&#124;b" in markdown and "NOT_TESTED 2 (0)" in markdown and "PASS 1 (1)" in markdown
+    assert "openssl" in markdown and "zstd" not in markdown
+
+
 def test_utf8_diagnostic() -> None:
     with patch("run_vectors.subprocess.run") as run:
         result = run.return_value
@@ -226,6 +251,7 @@ def test_runner_behaviors() -> None:
             assert audit_coverage.audit(report) == {("PASS-CLI", 0), ("PASS-CLI", 1),
                                                       ("PASS-CONDITIONAL-ADAPTER", 0)}
             for change in (
+                lambda r: r["operation_matrix"][0]["cells"]["read"].update(status="PASS"),
                 lambda r: r.update(report_version=True),
                 lambda r: r["cases"][0]["operations"][0]["observed"].update(stdout="wrong"),
                 lambda r: r["cases"][0]["operations"][0]["observed"].update(stderr="unexpected"),
@@ -362,6 +388,7 @@ def test_runner_behaviors() -> None:
 def main() -> int:
     test_provider_selection()
     test_coverage_groups()
+    test_operation_matrix()
     test_utf8_diagnostic()
     test_audited_rejection()
     test_provider_probe()

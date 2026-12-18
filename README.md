@@ -66,6 +66,24 @@ Use `runner_sha256` and `execution_timeout_seconds` to identify the script
 and its subprocess time limit. A passing candidate row still needs
 independent review. An absent profile has no recorded observations.
 
+### Operation matrix
+
+Pass `--matrix coverage.md` to the runner to render the JSON
+`operation_matrix` as Markdown. Each provider build gets its own table.
+Rows separate profile, format version, layout and review state. Cells
+distinguish direct reads, writes, validation and other operations. Analysis,
+conversion, mutation and unclassified commands stay in Other. For example,
+applying a delta does not demonstrate a delta writer.
+
+The first number counts selected checks. The number in parentheses counts
+those expecting a nonzero exit. `PASS 2 (2)` means two expected rejections
+and no positive example. A cell with no selected checks reads `NOT_TESTED`.
+A missing executable also produces `NOT_TESTED` with its selected counts.
+An error takes precedence over a failure, then missing evidence and finally
+a pass. JSON retains every count and the provider exclusion reasons.
+A passing cell covers its selected checks only. Entirely absent layouts
+still require comparison against the specification.
+
 ### Audit candidate coverage across builds
 
 Extract each CI artifact's JSON into a separate directory. Use the same

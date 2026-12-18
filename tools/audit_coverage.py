@@ -95,6 +95,9 @@ def audit(report):
     require(same_json(report["summary"], run_vectors.status_counts(results)), "incorrect summary")
     if "coverage" in report:
         require(same_json(report["coverage"], run_vectors.coverage_rows(results)), "incorrect coverage rows")
+    if "operation_matrix" in report:
+        require(same_json(report["operation_matrix"], run_vectors.operation_matrix(results)),
+                "incorrect operation matrix")
     return seen
 
 
