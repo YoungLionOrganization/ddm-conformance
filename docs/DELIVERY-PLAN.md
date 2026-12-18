@@ -54,3 +54,27 @@ the required build matrix are recorded.
 4. Before moving to storage and DB integration, repeat the matrix on frozen
    revisions, document unsupported operations and check that incomplete
    evidence still blocks publication.
+
+### Second checkpoint and priorities
+
+Core `97e9d45` with corpus `b238630` passed 254 scenarios in each
+provider configuration. The combined audit exercised 487 distinct
+assertions. Milestones since the previous checkpoint include sparse
+list access, migration previews, field relations, explicit Packed UINT
+layouts and streaming mixed-container construction and replacement.
+Core now checks both revision pins before accepting reviewed evidence.
+The CI audit reconciles provider observations. A successful candidate
+audit still requires independent review before release.
+
+1. Verify the combined CI job on main, check installed consumers and keep
+   matrix failures visible. Resolve provider or platform regressions first.
+2. Add independent operations for schema constraints, list conversion and
+   replacement of reference-bearing children. Prioritize rejected changes
+   that must preserve the destination and all unrelated bytes.
+3. Expand the storage controls to verify failures after partial progress
+   for deltas, block restoration and mapped edits. Compare observed file
+   contents as well as returned error codes. Retain separate provider
+   results for enabled and unavailable transforms.
+4. Reconcile the nine-profile operation matrix with the specification.
+   Keep unreviewed cases, unsupported layouts and pending identity decisions
+   explicit before advancing database and runtime integration.
