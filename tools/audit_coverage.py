@@ -21,6 +21,9 @@ def same_json(left, right):
 
 
 def audit_observation(assertion, observed, data, inputs, label):
+    sources = {"$input": data, **{f"${name}": value for name, value in inputs.items()}}
+    require(observed.get("inputs_after_sha256") == {k: run_vectors.digest(v) for k, v in sources.items()},
+            f"{label}: missing or changed fixture input after operation")
     require(type(observed["exit"]) is int and observed["exit"] == assertion["exit"],
             f"{label}: unexpected exit")
     require(observed["stdout"] == assertion.get("stdout", ""), f"{label}: unexpected stdout")

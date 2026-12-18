@@ -181,6 +181,16 @@ def check(cli, files, assertion):
     return {"expected": assertion, "observed": observed, "status": "PASS" if passed else "FAIL"}
 
 
+def input_digest(path, size):
+    try:
+        if path.is_symlink() or not path.is_file() or path.stat().st_size != size:
+            return None
+        with path.open("rb") as stream:
+            return digest(stream.read(size + 1))
+    except OSError:
+        return None
+
+
 def run_case(executables, directory, vector, case, data, inputs, providers):
     case_dir = directory / case["id"]
     case_dir.mkdir()
@@ -190,6 +200,9 @@ def run_case(executables, directory, vector, case, data, inputs, providers):
         path = case_dir / f"{name}.ddm"
         path.write_bytes(content)
         files[f"${name}"] = path
+    originals = {"$input": data, **{f"${name}": value for name, value in inputs.items()}}
+    expected_inputs = {key: digest(value) for key, value in originals.items()}
+    intact = True
     operations = []
     excluded = []
     for index, assertion in enumerate(case["assertions"]):
@@ -201,8 +214,16 @@ def run_case(executables, directory, vector, case, data, inputs, providers):
         if executables[tool] is None:
             operation = {"expected": assertion, "status": "NOT_TESTED",
                          "reason": f"{tool} executable unavailable"}
+        elif not intact:
+            operation = {"expected": assertion, "status": "NOT_TESTED",
+                         "reason": "a previous operation changed a fixture input"}
         else:
             operation = check(executables[tool], files, assertion)
+            after = {key: input_digest(files[key], len(value)) for key, value in originals.items()}
+            operation.setdefault("observed", {})["inputs_after_sha256"] = after
+            intact = after == expected_inputs
+            if not intact and operation["status"] != "ERROR":
+                operation["status"] = "FAIL"
         operation["assertion_index"] = index
         operations.append(operation)
     statuses = {operation["status"] for operation in operations} or {"ERROR"}

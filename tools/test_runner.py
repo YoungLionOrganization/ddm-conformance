@@ -139,7 +139,7 @@ def test_utf8_diagnostic() -> None:
 def test_audited_rejection() -> None:
     assertion = {"exit": 1, "error_code": "invalid_utf8", "output_absent": True}
     observed = {"exit": 1, "stdout": "", "stderr": "invalid_utf8 at byte 31 in field 4\n",
-                "output_exists": False}
+                "output_exists": False, "inputs_after_sha256": {"$input": run_vectors.digest(b"")}}
     audit_coverage.audit_observation(assertion, observed, b"", {}, "rejection")
     for invalid in ({"output_exists": True}, {"output_exists": 0},
                     {"stderr": "invalid_magic at byte 31\n"}, {"stderr": observed["stderr"] + "extra\n"}):
@@ -193,6 +193,12 @@ def test_runner_behaviors() -> None:
                 "    data = pathlib.Path(sys.argv[2]).read_bytes()\n"
                 "    pathlib.Path(sys.argv[3]).write_bytes(b'X' + data[1:])\n"
                 "    print('wrote'); sys.exit(0)\n"
+                "if cmd == 'damage':\n"
+                "    pathlib.Path(sys.argv[2]).write_bytes(b'bad')\n"
+                "    sys.exit(0)\n"
+                "if cmd == 'remove':\n"
+                "    pathlib.Path(sys.argv[2]).unlink()\n"
+                "    sys.stderr.write('invalid_structure at byte 0\\n'); sys.exit(1)\n"
                 "if cmd == 'write-bad':\n"
                 "    data = pathlib.Path(sys.argv[2]).read_bytes()\n"
                 "    pathlib.Path(sys.argv[3]).write_bytes(data[:2] + b'\\xff' + data[3:])\n"
@@ -217,6 +223,20 @@ def test_runner_behaviors() -> None:
                 "    print('adapter ok'); sys.exit(0)\n"
                 "sys.stderr.write('provider_unavailable at byte 0\\n'); sys.exit(1)\n",
             )
+
+            # A correct exit or diagnostic cannot excuse a damaged source.
+            for command, key, code in (("damage", "$input", 0), ("remove", "$base", 1)):
+                assertion = {"command": [command, key], "exit": code}
+                if code:
+                    assertion["error_code"] = "invalid_structure"
+                case = {"id": command, "assertions": [assertion, {"command": ["ok"], "exit": 0}]}
+                vector = dict(profile="DeltaDDM", version="1.1", layout="mock", source="sample.md",
+                              block=1, authority="mock", review="candidate")
+                result = run_vectors.run_case({"cli": mock_cli}, root, vector, case, b"abc", {"base": b"abc"}, {})
+                first, second = result["operations"]
+                assert result["status"] == first["status"] == "FAIL"
+                assert first["observed"]["inputs_after_sha256"][key] != run_vectors.digest(b"abc")
+                assert second["status"] == "NOT_TESTED"
 
             # 1. Passing suite + report verification:
             mpath, _, _ = _setup_fixture_env(root / "pass_suite", [{
@@ -260,6 +280,8 @@ def test_runner_behaviors() -> None:
                 lambda r: r["cases"][0]["operations"][1]["observed"].update(output_sha256="0" * 64,
                                                                             expected_output_sha256="0" * 64),
                 lambda r: r["cases"][0]["operations"][1]["observed"].update(first_different_byte=0),
+                lambda r: r["cases"][0]["operations"][0]["observed"].pop("inputs_after_sha256"),
+                lambda r: r["cases"][0]["operations"][0]["observed"]["inputs_after_sha256"].clear(),
                 lambda r: r.update(manifest_sha256="0" * 64),
                 lambda r: r["cases"].pop(),
                 lambda r: r["cases"].append(r["cases"][0]),

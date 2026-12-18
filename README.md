@@ -97,7 +97,11 @@ python3 tools/audit_coverage.py --implementation-revision "$CORE_SHA" \
 The audit expects passing CLI and adapter reports with verified provider
 flags. It checks the case inventory, input hashes, manifest expectations,
 operation indices, exclusions, totals, exact output text, error codes and
-required file absence. For deterministic writer checks it recomputes the
+required file absence. Each operation records the SHA-256 of the primary
+and auxiliary files after execution. If any source changes or disappears,
+the runner fails the operation and skips subsequent commands in that case.
+Use the matching audit revision for older reports without those digests.
+For deterministic writer checks it recomputes the
 expected digest from the pinned input and compares both recorded hashes. Every assertion must have run
 in at least one supplied report. Older v1 reports may lack coverage rows.
 This checks recorded coverage only. It cannot authenticate binaries,

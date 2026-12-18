@@ -78,3 +78,17 @@ audit still requires independent review before release.
 4. Reconcile the nine-profile operation matrix with the specification.
    Keep unreviewed cases, unsupported layouts and pending identity decisions
    explicit before advancing database and runtime integration.
+
+### Storage and evidence checkpoint (10.1.1, 10.2.1, 14.1.3)
+
+The layout matrix at `84bf148` exposed missing direct reads of DDMB and
+missing DeltaDDM API evidence. `81cd200` adds independent block store
+restoration, including late failures. `8839c2c` covers exact edits,
+same-coordinate insertions and overlap. With post-operation input checks
+on Core `97e9d45`, both local builds passed 279 cases and the combined
+audit covered 521 assertions. These are candidate results.
+
+Next verify duplicate block reuse, chained delta rejection and conversion
+of typed empty or all-NULL sequences. Require unchanged source bytes after
+each operation. Independent review and decisions on persistent catalogs
+remain open.
