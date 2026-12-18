@@ -75,6 +75,11 @@ Schema 7 revision 1 has fields 4 (UINT, three bytes) and 6 (BOOL, one
 byte). The two records are (255, false) and (256, true).
 Removing the final byte makes the second fixed record incomplete.
 
+SCH-RELATION-LESS changes byte 26 to UINT, so field 6 is strictly
+less than field 4 in both rows (0 < 255 and 1 < 256). In
+SCH-RELATION-EQUAL the three bytes at 32 instead encode 1. The
+strict comparison first fails in row 1 at its right operand, field 4.
+
 ## SchemaDDM optional and nullable fields
 
 ```text
@@ -89,6 +94,9 @@ an inline length. The first record has field 4 absent and field 6 equal
 to the empty string. The second record has field 4 equal to zero and
 field 6 explicitly NULL. Removing byte 36 removes the second record's
 validity bitmap and leaves its declared body incomplete.
+
+For SCH-RELATION-PRESENCE, field 6 requires field 4. The empty string
+counts as present, so row 0 already violates the rule at field 4.
 
 ## ContainerDDM mixed profiles and unknown optional section
 

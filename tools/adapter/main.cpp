@@ -361,6 +361,24 @@ int main(int argc, char** argv) {
     if (argc == 4 && (command == "list-one" || command == "list-empty" || command == "list-invalid")) {
         return write_list(command, argv[2], argv[3]);
     }
+    if (argc == 3 && (command == "require-4" || command == "less-6-4")) {
+        const auto opened = DocumentReader::open_file(argv[2]);
+        if (const auto* problem = std::get_if<DocumentError>(&opened)) {
+            return error(*problem);
+        }
+        const auto& reader = std::get<DocumentReader>(opened);
+        const auto relation = command == "require-4" ? SchemaRelation::requires_present : SchemaRelation::less;
+        for (std::uint64_t row = 0; row < reader.info().entry_count; ++row) {
+            if (const auto problem = validate_schema_relation(reader, row, {6, relation, 4})) {
+                if (problem->path.field_id && problem->path.logical_index) {
+                    std::cout << "row " << *problem->path.logical_index << " field "
+                              << *problem->path.field_id << '\n';
+                }
+                return error(*problem);
+            }
+        }
+        return 0;
+    }
     if (argc == 3 && command == "indexed-reverse") {
         const auto data = read_example(argv[2]);
         auto opened = DocumentReader::open_memory(data, {.list_checkpoint_interval = 1});

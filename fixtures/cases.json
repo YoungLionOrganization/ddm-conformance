@@ -777,6 +777,10 @@
       {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid SchemaDDM list root\n"},
       {"command": ["analyze", "$input"], "exit": 0, "stdout": "Version: 1.0\nProfile: SchemaDDM\nRoot: list\nFile bytes: 36\nHeader bytes: 17\nBody bytes: 19\nRoot entries: 2\nMetadata widths (ID/TYPE/LENGTH/REF/OFFSET): 1/1/1/1/1\n"}
      ]},
+    {"id": "SCH-RELATION-LESS", "mutations": [{"offset": 26, "before": "01", "after": "03"}],
+     "assertions": [{"tool": "adapter", "command": ["less-6-4", "$input"], "exit": 0, "stdout": ""}]},
+    {"id": "SCH-RELATION-EQUAL", "mutations": [{"offset": 26, "before": "01", "after": "03"}, {"offset": 32, "before": "000100", "after": "010000"}],
+     "assertions": [{"tool": "adapter", "command": ["less-6-4", "$input"], "exit": 1, "error_code": "constraint_violation", "stdout": "row 1 field 4\n"}]},
     {"id": "SCH-FIXED-TRUNCATED", "mutations": [{"offset": 35, "before": "01", "after": ""}],
      "assertions": [
       {"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}
@@ -797,6 +801,8 @@
       {"tool": "adapter", "command": ["preview-dropped-id", "$input", "$output"], "exit": 1, "error_code": "constraint_violation", "output_absent": true}
     ]},
     {"id": "SCH-REVISION-COMPATIBILITY", "inputs": {"expected": {"source": "schema-revisions.md", "block": 1, "sha256": "b0a3bffc89f814c77441923eddecf297cb01277117f18724348103a3b3c749a5"}}, "assertions": [{"tool": "adapter", "command": ["migrate-nullable-schema", "$input", "$output"], "exit": 0, "output_from": "$expected", "output_mutations": []}, {"command": ["record", "$output", "1", "4"], "exit": 0, "stdout": "UINT 3 bytes 00 00 00\n"}, {"command": ["record", "$output", "1", "6"], "exit": 0, "stdout": "NULL 0 bytes\n"}]},
+    {"id": "SCH-RELATION-PRESENCE",
+     "assertions": [{"tool": "adapter", "command": ["require-4", "$input"], "exit": 1, "error_code": "constraint_violation", "stdout": "row 0 field 4\n"}]},
     {"id": "SCH-NULLABLE-TRUNCATED", "mutations": [{"offset": 36, "before": "01", "after": ""}],
      "assertions": [
       {"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}
