@@ -212,7 +212,8 @@ int write_schema_boundary(std::string_view command, std::string_view key,
         {width, width, width, width, width}));
 }
 
-int migrate_nullable_schema(const std::filesystem::path& source, const std::filesystem::path& output) {
+int migrate_nullable_schema(std::string_view command, const std::filesystem::path& source,
+                            const std::filesystem::path& output) {
     const auto opened = DocumentReader::open_file(source);
     if (const auto* problem = std::get_if<DocumentError>(&opened)) {
         return error(*problem);
@@ -222,6 +223,20 @@ int migrate_nullable_schema(const std::filesystem::path& source, const std::file
         SchemaFieldInput{4, ValueType::unsigned_integer, 3, true},
         SchemaFieldInput{9, ValueType::boolean, 1, true},
     };
+    if (command != "migrate-nullable-schema") {
+        const auto count = command == "preview-dropped-id" ? 1U : 3U;
+        const auto result = preview_schema_migration(std::get<DocumentReader>(opened),
+            {7, 2}, std::span{fields}.first(count), SchemaLayout::presence, {1, 1, 1, 1, 1});
+        if (const auto* problem = std::get_if<DocumentError>(&result)) {
+            return error(*problem);
+        }
+        const auto& plan = std::get<SchemaMigrationReport>(result);
+        std::cout << plan.source_bytes << " -> " << plan.target_bytes << " bytes, "
+                  << plan.rows << " rows, " << plan.retained_fields << " retained, "
+                  << plan.added_fields << " added, " << plan.missing_cells << " missing, "
+                  << plan.missing_with_default << " defaulted, " << plan.explicit_nulls << " null\n";
+        return 0;
+    }
     return write_example(output, migrate_schema_records(std::get<DocumentReader>(opened),
         {7, 2}, fields, SchemaLayout::presence, {1, 1, 1, 1, 1}));
 }
@@ -496,8 +511,9 @@ int main(int argc, char** argv) {
     if (argc == 4 && command == "write-container") {
         return write_example(argv[3], container_example(argv[2]));
     }
-    if (argc == 4 && command == "migrate-nullable-schema") {
-        return migrate_nullable_schema(argv[2], argv[3]);
+    if (argc == 4 && (command == "migrate-nullable-schema" || command == "preview-nullable-schema" ||
+                      command == "preview-dropped-id")) {
+        return migrate_nullable_schema(command, argv[2], argv[3]);
     }
     if (argc == 4 && (command == "write-block-manifest" || command == "write-streamed-block-manifest")) {
         return write_block_manifest(argv[2], argv[3], command == "write-streamed-block-manifest");

@@ -792,6 +792,10 @@
     {"id": "SCH-WRITER-INDEPENDENT", "assertions": [
       {"tool": "adapter", "command": ["write-schema", "$output"], "exit": 0, "output_mutations": [{"offset": 5, "before": "00", "after": "01"}]}
     ]},
+    {"id": "SCH-PREVIEW", "assertions": [
+      {"tool": "adapter", "command": ["preview-nullable-schema", "$input", "$output"], "exit": 0, "stdout": "39 -> 44 bytes, 2 rows, 2 retained, 1 added, 3 missing, 0 defaulted, 1 null\n", "output_absent": true},
+      {"tool": "adapter", "command": ["preview-dropped-id", "$input", "$output"], "exit": 1, "error_code": "constraint_violation", "output_absent": true}
+    ]},
     {"id": "SCH-REVISION-COMPATIBILITY", "inputs": {"expected": {"source": "schema-revisions.md", "block": 1, "sha256": "b0a3bffc89f814c77441923eddecf297cb01277117f18724348103a3b3c749a5"}}, "assertions": [{"tool": "adapter", "command": ["migrate-nullable-schema", "$input", "$output"], "exit": 0, "output_from": "$expected", "output_mutations": []}, {"command": ["record", "$output", "1", "4"], "exit": 0, "stdout": "UINT 3 bytes 00 00 00\n"}, {"command": ["record", "$output", "1", "6"], "exit": 0, "stdout": "NULL 0 bytes\n"}]},
     {"id": "SCH-NULLABLE-TRUNCATED", "mutations": [{"offset": 36, "before": "01", "after": ""}],
      "assertions": [

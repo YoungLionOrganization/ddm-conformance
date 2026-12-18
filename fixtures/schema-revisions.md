@@ -7,6 +7,13 @@ The new descriptor orders field 6 first, widens UINT field 4 from two
 to three bytes, and adds optional BOOL field 9. The migrated records
 preserve the empty string, explicit null, absent fields and numeric zero.
 
+The preview in SCH-PREVIEW must leave the output absent. Count 17 header
+bytes, 13 descriptor and mode/count bytes and 4 + 5 record bytes at the
+source. The target has 17 + 17 + 4 + 6 bytes. Of six target cells,
+field 9 is missing twice and field 4 once. No missing cell has a default.
+Only the second field 6 is null. A target retaining only field 6 loses
+field 4, so the preview must reject that target before creating output.
+
 ```text
 44 44 4D 00 01 01 02 00 01 01 01 01 01 01 11 00 00
 07 02 07 02 03 06 05 00 02 04 03 03 01 09 01 01 01
