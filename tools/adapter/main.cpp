@@ -271,6 +271,48 @@ std::vector<B> read_example(const std::filesystem::path& source) {
     return {bytes.begin(), bytes.end()};
 }
 
+// Seed an isolated store from the independent base fixture and its pinned IDs.
+// Do not derive file names from the decoder being checked.
+int verify_blocks(std::string_view mode, const std::filesystem::path& manifest,
+                  const std::filesystem::path& source, const std::filesystem::path& output) {
+    const auto decoded = decode_block_manifest(read_example(manifest));
+    if (const auto* problem = std::get_if<DocumentError>(&decoded)) {
+        return error(*problem);
+    }
+    constexpr std::array ids{
+        "862c523004c6633b3489349969931bade6b4aaa3ed550631ab54444dfff8d075.ddm-block",
+        "9f13d0e9c16c26a41c1bbc1f2e57e711e05d65e8ae074b69b9973686bfeb28e6.ddm-block",
+        "03d6d7cd5244ae131c6a6348d55ce21b0d1eb6c3efe9cbd8a43f4ce1b73ce996.ddm-block",
+        "83891d7fe85c33e52c8b4e5814c92fb6a3b9467299200538a6babaa8b452d879.ddm-block"
+    };
+    auto base = read_example(source);
+    const auto directory = output.parent_path() / "fixture-blocks";
+    if (base.size() != 25 || !std::filesystem::create_directory(directory)) {
+        return 2;
+    }
+    if (mode == "corrupt") {
+        base.back() ^= B{1};
+    } else if (mode != "complete" && mode != "missing") {
+        return 2;
+    }
+    for (std::size_t i = 0; i < ids.size(); ++i) {
+        const bool last = i + 1 == ids.size();
+        if (last && mode == "missing") {
+            break;
+        }
+        std::ofstream file(directory / ids[i], std::ios::binary);
+        file.write(reinterpret_cast<const char*>(base.data() + 8 * i), last ? 1 : 8);
+        file.close();
+        if (!file) {
+            return 2;
+        }
+    }
+    if (const auto problem = restore_block_snapshot(directory, std::get<BlockSnapshot>(decoded), output)) {
+        return error(*problem);
+    }
+    return 0;
+}
+
 constexpr SchemaCatalogKey catalog_key{{23, 4}, 8, 1};
 
 int catalog_example(const std::filesystem::path& source, const std::filesystem::path& output, bool write) {
@@ -355,10 +397,27 @@ int main(int argc, char** argv) {
                   << ",\"deflate\":" << ddm::deflate_available() << "}\n";
         return 0;
     }
+    if (argc == 6 && std::string_view(argv[1]) == "verify-block-manifest") {
+        return verify_blocks(argv[2], argv[3], argv[4], argv[5]);
+    }
     if (argc < 3 || argc > 4) {
         return 2;
     }
     const std::string_view command = argv[1];
+    if (argc == 3 && (command == "read-block-manifest" || command == "read-three-blocks")) {
+        const auto decoded = decode_block_manifest(read_example(argv[2]),
+                                                   command == "read-three-blocks" ? 3 : 100'000);
+        if (const auto* problem = std::get_if<DocumentError>(&decoded)) {
+            return error(*problem);
+        }
+        const auto& snapshot = std::get<BlockSnapshot>(decoded);
+        std::cout << snapshot.logical_bytes << ' ' << snapshot.block_bytes << ' ' << snapshot.blocks.size() << '\n';
+        hex(snapshot.merkle);
+        for (const auto& id : snapshot.blocks) {
+            hex(id);
+        }
+        return 0;
+    }
     if (argc == 4 && (command == "list-one" || command == "list-empty" || command == "list-invalid")) {
         return write_list(command, argv[2], argv[3]);
     }

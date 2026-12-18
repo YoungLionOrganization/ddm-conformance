@@ -23,3 +23,16 @@ E0 5D 65 E8 AE 07 4B 69 B9 97 36 86 BF EB 28 E6
 83 89 1D 7F E8 5C 33 E5 2C 8B 4E 58 14 C9 2F B6
 A3 B9 46 72 99 20 05 38 A6 BA BA A8 B4 52 D8 79
 ```
+
+This DDMB value exercises the candidate snapshot API, without assigning a
+standalone DDM profile code. The 64-byte header stores little-endian block
+size, logical extent and count at offsets 8, 16 and 24, then the root at
+32. Structural decoding reports those values and the four ordered IDs even
+without a hash provider. It rejects inconsistent extents, trailing data,
+truncation and a caller limit of three blocks.
+
+Restoration uses an isolated directory populated directly from the base
+bytes under the pinned lowercase digest names. The output must equal the
+base. A changed root, ID or ID order must fail verification. Removing or
+corrupting the final one-byte block exercises failure after three valid
+blocks. No failure may publish the destination.
