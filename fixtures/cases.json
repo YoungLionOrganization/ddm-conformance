@@ -845,6 +845,9 @@
       {"tool": "adapter", "command": ["section-bytes", "$input", "3"], "exit": 0, "stdout": "aa\n"},
       {"tool": "adapter", "command": ["section-bytes", "$input", "4"], "exit": 3}
     ]},
+    {"id": "CNT-STREAM-WRITER", "assertions": [
+      {"tool": "adapter", "command": ["stream-container", "$input", "$output"], "exit": 0, "output_mutations": [{"offset": 5, "before": "00", "after": "01"}]}
+    ]},
     {"id": "CNT-WRITER-INDEPENDENT", "assertions": [
       {"tool": "adapter", "command": ["write-container", "$input", "$output"], "exit": 0, "output_mutations": [{"offset": 5, "before": "00", "after": "01"}]}
     ]},
@@ -858,6 +861,7 @@
      ]},
     {"id": "CNT-INVALID-CHILD", "mutations": [{"offset": 33, "before": "44", "after": "45"}],
      "assertions": [
+      {"tool": "adapter", "command": ["stream-container", "$input", "$output"], "exit": 1, "error_code": "invalid_magic", "output_absent": true},
       {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_magic"}
      ]}
    ]},

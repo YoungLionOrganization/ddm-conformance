@@ -6,6 +6,7 @@
 #include "ddm/document.hpp"
 #include "ddm/lazy.hpp"
 #include "ddm/schema.hpp"
+#include "ddm/storage.hpp"
 #include "ddm/writer.hpp"
 
 #include <array>
@@ -546,6 +547,18 @@ int main(int argc, char** argv) {
         constexpr std::array<std::uint64_t, 2> path{1, 2};
         constexpr std::array replacement{B{0}, B{1}};
         return write_example(argv[3], replace_standard_record_field(original, path, replacement));
+    }
+    if (argc == 4 && command == "stream-container") {
+        // Only the stored extents from complete-layouts block 8 are inputs.
+        std::ifstream input(argv[2], std::ios::binary);
+        input.ignore(33);
+        const std::array sections{StreamedSection{1, 1, true, input, 25},
+                                  StreamedSection{2, 3, true, input, 25},
+                                  StreamedSection{3, 0xff, false, input, 1}};
+        if (const auto problem = publish_streamed_container(argv[3], sections, 84)) {
+            return error(*problem);
+        }
+        return 0;
     }
     if (argc == 4 && command == "write-container") {
         return write_example(argv[3], container_example(argv[2]));
