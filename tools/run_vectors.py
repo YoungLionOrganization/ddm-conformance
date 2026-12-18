@@ -241,8 +241,8 @@ def coverage_rows(results):
 OPERATIONS = {
     "read": frozenset("""field nested-field element element-field record feature section-bytes
         stream-section indexed-reverse visit-strings lazy-list mapped-field blob-range blob-fixture
-        open-schema-catalog read-block-manifest read-three-blocks""".split()),
-    "write": frozenset("""write-standard write-packed write-schema write-container write-schema-catalog
+        open-schema-catalog read-block-manifest read-three-blocks read-delta""".split()),
+    "write": frozenset("""write-standard write-delta write-packed write-schema write-container write-schema-catalog
         write-block-manifest write-streamed-block-manifest write-authenticated-stream stream-container
         list-one list-empty list-invalid list-nullable list-registered schema-row schema-empty
         schema-duplicate uint-choice uint-short""".split()),

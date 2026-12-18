@@ -150,6 +150,63 @@ int write_example(const std::filesystem::path& output, const DocumentResult<std:
     return stream ? 0 : 1;
 }
 
+int read_delta(const std::filesystem::path& source) {
+    const auto opened = DocumentReader::open_file(source);
+    if (const auto* problem = std::get_if<DocumentError>(&opened)) {
+        return error(*problem);
+    }
+    const auto& reader = std::get<DocumentReader>(opened);
+    const auto info = reader.delta_info();
+    if (!info) {
+        return 2;
+    }
+    std::cout << info->base_bytes << ' ' << info->target_bytes << '\n';
+    hex(info->base_digest);
+    hex(info->target_digest);
+    const auto count = reader.info().entry_count;
+    for (std::uint64_t i = 0; i <= count; ++i) {
+        const auto result = reader.delta_edit(i);
+        if (const auto* problem = std::get_if<DocumentError>(&result)) {
+            return error(*problem);
+        }
+        const auto& edit = std::get<std::optional<StoredDeltaEdit>>(result);
+        if (!edit) {
+            return i == count ? 0 : 2;
+        }
+        std::cout << std::dec << edit->offset << ' ' << edit->remove_bytes << ' ' << edit->inserted.size() << '\n';
+        hex(edit->inserted);
+    }
+    return 2;
+}
+
+int write_delta(std::string_view mode, const std::filesystem::path& output) {
+    // SHA-256 of the two complete 25-byte documents in snapshot-delta.md.
+    constexpr DeltaInfo info{25, 25,
+        {B{0xff}, B{0x70}, B{0x9b}, B{0xf9}, B{0x4a}, B{0x89}, B{0x53}, B{0x2f},
+            B{0x5b}, B{0x3e}, B{0x25}, B{0x42}, B{0x37}, B{0x9d}, B{0x2a}, B{0xc3},
+            B{0x72}, B{0x55}, B{0xc2}, B{0x28}, B{0x5c}, B{0x11}, B{0xe9}, B{0x88},
+            B{0x96}, B{0xed}, B{0x9c}, B{0x8c}, B{0x64}, B{0x8f}, B{0x3f}, B{0xd4}},
+        {B{0x53}, B{0x44}, B{0x4d}, B{0x93}, B{0x48}, B{0x8a}, B{0xc6}, B{0x92},
+            B{0x73}, B{0x5e}, B{0x62}, B{0x82}, B{0x2b}, B{0xba}, B{0x90}, B{0xc4},
+            B{0x82}, B{0xf9}, B{0x86}, B{0x74}, B{0x36}, B{0x6b}, B{0x03}, B{0x49},
+            B{0xdd}, B{0x73}, B{0x7b}, B{0x59}, B{0xdf}, B{0xa5}, B{0xf5}, B{0x64}}};
+    constexpr std::array width{B{1}};
+    constexpr std::array value{B{21}};
+    if (mode == "split" || mode == "overlap") {
+        std::array edits{DeltaEdit{23, 0, width}, DeltaEdit{23, 0, value}, DeltaEdit{23, 2, {}}};
+        if (mode == "overlap") {
+            edits[0].remove_bytes = 1;
+            edits[2].remove_bytes = 1;
+        }
+        return write_example(output, encode_delta_document(info, edits, 255));
+    }
+    if (mode != "replace" && mode != "short") {
+        return 2;
+    }
+    const std::array edits{DeltaEdit{24, 1, value}};
+    return write_example(output, encode_delta_document(info, edits, mode == "short" ? 88 : 89));
+}
+
 int write_list(std::string_view command, std::string_view key, const std::filesystem::path& output) {
     if (key.size() != 1 || key.front() < '0' || key.front() > '5') {
         return 2;
@@ -404,6 +461,12 @@ int main(int argc, char** argv) {
         return 2;
     }
     const std::string_view command = argv[1];
+    if (argc == 3 && command == "read-delta") {
+        return read_delta(argv[2]);
+    }
+    if (argc == 4 && command == "write-delta") {
+        return write_delta(argv[2], argv[3]);
+    }
     if (argc == 3 && (command == "read-block-manifest" || command == "read-three-blocks")) {
         const auto decoded = decode_block_manifest(read_example(argv[2]),
                                                    command == "read-three-blocks" ? 3 : 100'000);

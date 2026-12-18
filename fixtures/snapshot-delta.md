@@ -17,3 +17,12 @@ The one edit replaces byte 24, updating the UINT field from 20 to 21.
 The base and target are both 25 bytes. Changing the declared removal
 length to two crosses the base extent. Altering the stored target digest
 does not invalidate framing, but must prevent snapshot publication.
+
+The API controls read both SHA-256 values, extents and edits, including
+the first absent index. The writer has exactly 89 bytes for replacement
+and one byte less in the rejection case. A second encoding replaces the
+length and value at offsets 23–24 using three edits at base coordinate
+23. Insert 01, insert 15, then remove two original bytes. The expected
+target and its SHA-256 stay the same. Moving one removal into the first
+edit preserves the total length but makes the next edit overlap. Both
+reader and writer must reject that ordering.
