@@ -103,3 +103,14 @@ corrupted chains. The block replay checks eight unique files across 25
 references and verifies the unbalanced Merkle tree. Next cover version
 skew and profile-specific review evidence. No independent sign-off is
 implied by this checkpoint.
+
+### Access checkpoint (10.3.1, 10.4.1–3)
+
+At Core `3b75e20` the 316 cases passed with mapping disabled, with
+mapping enabled and with all optional providers enabled. The combined
+audit covered 583 assertions. The 1.0 field fixture now distinguishes
+successful early access from late validation errors in both access
+profiles. Private edits exercise retained slices and publication failure.
+Next check transformed views and bounded cache eviction, including
+cancellation. The candidate suite does not establish platform-wide
+mapping support or an independent implementation review.

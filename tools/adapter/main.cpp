@@ -456,7 +456,15 @@ int mapped_field(const std::filesystem::path& path, std::uint64_t id) {
             return error(*problem);
         }
         view = std::get<std::optional<FieldValueView>>(selected);
-        std::cout << (reader.is_mapped() ? "mapped " : "buffered ");
+#ifdef DDM_DISABLE_MMAP
+        constexpr bool expected_mapping = false;
+#else
+        constexpr bool expected_mapping = true;
+#endif
+        if (reader.is_mapped() != expected_mapping) {
+            std::cerr << "unexpected file backing\n";
+            return 2;
+        }
     }
     if (!view) {
         return 3;

@@ -39,3 +39,8 @@ is destroyed. Growing the document to 62 bytes updates length byte 55 and
 appends 21 hex, producing "read!" only in the new file. The old slice
 must still contain "read". A 63-byte resize exceeds the edit budget and
 an FF terminal byte fails UTF-8 validation. Neither publishes a file.
+
+With mapping enabled, the field adapter requires a mapped reader on
+the regular fixture file. With `DDM_ENABLE_MMAP=OFF` it requires buffered
+access. In either build it reads the retained bytes only after dropping
+the reader. The expected value is identical across backends.
