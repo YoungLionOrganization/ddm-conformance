@@ -111,6 +111,20 @@ def test_utf8_diagnostic() -> None:
             assert run_vectors.check(Path("cli"), {}, assertion)["status"] == "FAIL"
 
 
+def test_audited_rejection() -> None:
+    assertion = {"exit": 1, "error_code": "invalid_utf8", "output_absent": True}
+    observed = {"exit": 1, "stdout": "", "stderr": "invalid_utf8 at byte 31 in field 4\n",
+                "output_exists": False}
+    audit_coverage.audit_observation(assertion, observed, b"", {}, "rejection")
+    for invalid in ({"output_exists": True}, {"output_exists": 0},
+                    {"stderr": "invalid_magic at byte 31\n"}, {"stderr": observed["stderr"] + "extra\n"}):
+        try:
+            audit_coverage.audit_observation(assertion, {**observed, **invalid}, b"", {}, "rejection")
+        except ValueError:
+            continue
+        raise AssertionError("accepted inconsistent rejection")
+
+
 def test_provider_probe() -> None:
     flags = dict.fromkeys(lint_corpus.PROVIDERS, False)
     with patch("run_vectors.subprocess.run") as run:
@@ -212,6 +226,14 @@ def test_runner_behaviors() -> None:
             assert audit_coverage.audit(report) == {("PASS-CLI", 0), ("PASS-CLI", 1),
                                                       ("PASS-CONDITIONAL-ADAPTER", 0)}
             for change in (
+                lambda r: r.update(report_version=True),
+                lambda r: r["cases"][0]["operations"][0]["observed"].update(stdout="wrong"),
+                lambda r: r["cases"][0]["operations"][0]["observed"].update(stderr="unexpected"),
+                lambda r: r["cases"][0]["operations"][0]["observed"].update(exit=False),
+                lambda r: r["cases"][0]["operations"][0]["expected"].update(exit=False),
+                lambda r: r["cases"][0]["operations"][1]["observed"].update(output_sha256="0" * 64,
+                                                                            expected_output_sha256="0" * 64),
+                lambda r: r["cases"][0]["operations"][1]["observed"].update(first_different_byte=0),
                 lambda r: r.update(manifest_sha256="0" * 64),
                 lambda r: r["cases"].pop(),
                 lambda r: r["cases"].append(r["cases"][0]),
@@ -341,6 +363,7 @@ def main() -> int:
     test_provider_selection()
     test_coverage_groups()
     test_utf8_diagnostic()
+    test_audited_rejection()
     test_provider_probe()
     test_runner_behaviors()
     print("runner self-tests: PASS (mock checks verify runner logic only, not DDM conformance)")

@@ -15,9 +15,35 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def same_json(left, right):
+    # Python considers True, 1 and 1.0 equal. Reports must preserve JSON types.
+    return json.dumps(left, sort_keys=True, allow_nan=False) == json.dumps(right, sort_keys=True, allow_nan=False)
+
+
+def audit_observation(assertion, observed, data, inputs, label):
+    require(type(observed["exit"]) is int and observed["exit"] == assertion["exit"],
+            f"{label}: unexpected exit")
+    require(observed["stdout"] == assertion.get("stdout", ""), f"{label}: unexpected stdout")
+    if "error_code" in assertion:
+        match = run_vectors.DIAGNOSTIC.fullmatch(observed["stderr"])
+        require(match and match[1] == assertion["error_code"], f"{label}: incorrect diagnostic")
+    else:
+        require(observed["stderr"] == assertion.get("stderr", ""), f"{label}: unexpected stderr")
+    require("output_error" not in observed and "first_different_byte" not in observed,
+            f"{label}: output mismatch recorded on passing operation")
+    if assertion.get("output_absent"):
+        require(observed["output_exists"] is False, f"{label}: output should be absent")
+    if "output_mutations" in assertion:
+        source = assertion.get("output_from", "$input")
+        original = data if source == "$input" else inputs[source.removeprefix("$")]
+        wanted = run_vectors.digest(run_vectors.mutate(original, assertion["output_mutations"]))
+        require(observed["output_sha256"] == observed["expected_output_sha256"] == wanted,
+                f"{label}: incorrect output digest")
+
+
 def audit(report):
     manifest, digest, cases = run_vectors.load_cases()
-    require(report["report_version"] == 1 and report["manifest_sha256"] == digest
+    require(type(report["report_version"]) is int and report["report_version"] == 1 and report["manifest_sha256"] == digest
             and report["spec_revision"] == manifest["spec_revision"], "report or corpus revision mismatch")
     require(not manifest["not_tested"], "manifest contains untested cases")
     flags = report["providers"]
@@ -41,7 +67,7 @@ def audit(report):
         metadata.update(profile=case.get("profile", vector["profile"]), status="PASS",
                         input_sha256=run_vectors.digest(data),
                         auxiliary_sha256={name: run_vectors.digest(value) for name, value in inputs.items()})
-        require(all(result[key] == value for key, value in metadata.items()), f"{identity}: case mismatch")
+        require(all(same_json(result[key], value) for key, value in metadata.items()), f"{identity}: case mismatch")
         selected = {}
         excluded = {}
         for index, assertion in enumerate(case["assertions"]):
@@ -56,17 +82,19 @@ def audit(report):
                 f"{identity}: incorrect operation count")
         for op in operations:
             index = op["assertion_index"]
-            require(type(index) is int and index in selected and selected.pop(index) == op["expected"]
-                    and op["status"] == "PASS" and op["observed"]["exit"] == op["expected"]["exit"],
+            require(type(index) is int and index in selected and op["status"] == "PASS" and "error" not in op,
                     f"{identity}: inconsistent operation {index}")
+            assertion = selected.pop(index)
+            require(same_json(assertion, op["expected"]), f"{identity}: assertion mismatch {index}")
+            audit_observation(assertion, op["observed"], data, inputs, f"{identity}[{index}]")
             seen.add((identity, index))
         for entry in skipped:
             index = entry["assertion_index"]
-            require(type(index) is int and index in excluded and excluded.pop(index) == entry["when"]
+            require(type(index) is int and index in excluded and same_json(excluded.pop(index), entry["when"])
                     and entry["reason"] == "provider mismatch", f"{identity}: invalid exclusion {index}")
-    require(report["summary"] == run_vectors.status_counts(results), "incorrect summary")
+    require(same_json(report["summary"], run_vectors.status_counts(results)), "incorrect summary")
     if "coverage" in report:
-        require(report["coverage"] == run_vectors.coverage_rows(results), "incorrect coverage rows")
+        require(same_json(report["coverage"], run_vectors.coverage_rows(results)), "incorrect coverage rows")
     return seen
 
 
