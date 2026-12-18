@@ -25,3 +25,17 @@ The decoded 61 bytes have SHA-256 `d54a8ea1de85d91fef4804d33976f8bd24c282dc85f99
 - STD-FIELD-001-TRUNCATED removes the last byte and retains the field length of four. Opening metadata and requesting field 1 succeeds. Full validation fails at the value starting at offset 57.
 - STD-FIELD-001-UTF8 replaces byte 60 with FF. Field 1 still decodes. Full validation fails with invalid UTF-8 at offset 60.
 - STD-FIELD-001-TRAILING appends one zero byte. Full validation detects trailing data starting at offset 61.
+
+## Lazy and private mapped access
+
+The first STRING remains readable twice with a 4096-byte cache and no
+cache, even if the third value is malformed. The expected cache counters
+are one hit, one miss and one entry, or zero hits, two misses and no
+entries respectively. Both policies stay within budget. Full validation
+must identify the damaged last field.
+
+The private edit controls keep a four-byte slice at 57 after the reader
+is destroyed. Growing the document to 62 bytes updates length byte 55 and
+appends 21 hex, producing "read!" only in the new file. The old slice
+must still contain "read". A 63-byte resize exceeds the edit budget and
+an FF terminal byte fails UTF-8 validation. Neither publishes a file.

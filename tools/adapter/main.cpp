@@ -5,6 +5,7 @@
 #include "ddm/compression.hpp"
 #include "ddm/document.hpp"
 #include "ddm/lazy.hpp"
+#include "ddm/mapped_edit.hpp"
 #include "ddm/schema.hpp"
 #include "ddm/storage.hpp"
 #include "ddm/writer.hpp"
@@ -464,6 +465,65 @@ int mapped_field(const std::filesystem::path& path, std::uint64_t id) {
     return 0;
 }
 
+int mapped_edit(std::string_view mode, const std::filesystem::path& path,
+                const std::filesystem::path& output) {
+    std::optional<ByteView> retained;
+    {
+        const auto opened = DocumentReader::open_mapped(path);
+        if (const auto* problem = std::get_if<DocumentError>(&opened)) {
+            return error(*problem);
+        }
+        const auto view = std::get<DocumentReader>(opened).byte_view(54, 7);
+        if (const auto* problem = std::get_if<DocumentError>(&view)) {
+            return error(*problem);
+        }
+        retained = std::get<ByteView>(view).subview(3, 4);
+    }
+    auto opened = MappedEdit::open(path, 62);
+    if (const auto* problem = std::get_if<DocumentError>(&opened)) {
+        return error(*problem);
+    }
+    auto& edit = std::get<MappedEdit>(opened);
+    if (!retained || edit.bytes().size() != 61) {
+        return 2;
+    }
+    if (mode == "mapped-invalid") {
+        edit.bytes().back() = B{0xff};
+    } else {
+        if (const auto problem = edit.resize(mode == "mapped-overflow" ? 63 : 62)) {
+            if (edit.bytes().size() != 61) {
+                return 2;
+            }
+            hex(edit.bytes().last(4));
+            return error(*problem);
+        }
+        edit.bytes()[55] = B{5};
+        edit.bytes().back() = B{0x21};
+    }
+    const auto problem = edit.publish(output);
+    hex(retained->bytes());
+    return problem ? error(*problem) : 0;
+}
+
+int lazy_field(const DocumentReader& reader, std::size_t budget) {
+    const LazyReader lazy(reader, {LazyCachePolicy::lru, budget, false});
+    for (int i = 0; i < 2; ++i) {
+        const auto selected = lazy.field(1);
+        if (const auto* problem = std::get_if<DocumentError>(&selected)) {
+            return error(*problem);
+        }
+        const auto& value = std::get<std::optional<FieldValue>>(selected);
+        if (!value || value->type != ValueType::string) {
+            return 2;
+        }
+        hex(value->bytes);
+    }
+    const auto stats = lazy.stats();
+    std::cout << std::dec << stats.hits << ' ' << stats.misses << ' ' << stats.entries
+              << ' ' << (stats.bytes <= budget) << '\n';
+    return 0;
+}
+
 int lazy_list(const DocumentReader& reader) {
     constexpr std::size_t cache_budget = 4096;
     const LazyReader lazy(reader, {LazyCachePolicy::lru, cache_budget, true});
@@ -755,6 +815,17 @@ int main(int argc, char** argv) {
         return write_block_manifest(argv[2], argv[3], command == "write-streamed-block-manifest");
     }
     const auto id = argc >= 4 ? number(argv[3]) : std::optional<std::uint64_t>{};
+    if (argc == 4 && (command == "mapped-grow" || command == "mapped-invalid" || command == "mapped-overflow")) {
+        return mapped_edit(command, argv[2], argv[3]);
+    }
+    if (command == "mapped-validate" && argc == 3) {
+        const auto opened = DocumentReader::open_mapped(argv[2]);
+        if (const auto* problem = std::get_if<DocumentError>(&opened)) {
+            return error(*problem);
+        }
+        const auto problem = std::get<DocumentReader>(opened).validate_all();
+        return problem ? error(*problem) : 0;
+    }
     if (command == "mapped-field" && id && argc == 4) {
         return mapped_field(argv[2], *id);
     }
@@ -785,6 +856,14 @@ int main(int argc, char** argv) {
         }
         hex(std::get<std::vector<B>>(range));
         return 0;
+    }
+    if (command == "lazy-validate" && argc == 3) {
+        const LazyReader lazy(reader);
+        const auto problem = lazy.reader().validate_all();
+        return problem ? error(*problem) : 0;
+    }
+    if (argc == 3 && (command == "lazy-field" || command == "lazy-uncached")) {
+        return lazy_field(reader, command == "lazy-field" ? 4096 : 0);
     }
     if (command == "lazy-list" && argc == 3) {
         return lazy_list(reader);
