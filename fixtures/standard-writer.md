@@ -67,3 +67,14 @@ distinction between an empty STRING and NULL.
 00 00 00 05 01 00 00 07 00 00 01 00 00 01 00 00
 04 00 00 05 00 00 03 00 00 41 42 43
 ```
+
+For empty mode 1, converting to PackedDDM fixed mode changes profile
+byte 6 to 03, mode byte 19 to 02 and appends stride 01 00 00. The shared
+STRING descriptor at 23 survives. UINT optimization must reject this input.
+An unregistered three-byte type must also fail conversion.
+
+For the four nullable values in complete-layouts.md, clearing all validity
+bits, zeroing all five offsets and removing the payload yields four NULLs
+of declared type STRING. Repacking to offsets retains all these bytes and
+advances only the minor version. Packed variable mode has no validity
+plane and cannot preserve this declaration together with those NULLs.

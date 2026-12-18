@@ -51,6 +51,9 @@
   {"source": "standard-writer.md", "block": 2, "sha256": "0606bb3f66a4854cebbe5b489833439b7906a90c9d93bc74887ee1908e2a4389", "profile": "StandardDDM", "version": "1.1", "layout": "mode 1 list", "authority": "BOOTSTRAP-DRAFT.md#standardddm-list-root-candidate", "review": "candidate",
    "cases": [
     {"id": "STD-WRITE-1", "assertions": [{"tool": "adapter", "command": ["list-one", "1", "$output"], "exit": 0, "output_mutations": []}, {"tool": "adapter", "command": ["visit-strings", "$input"], "exit": 0, "stdout": "0 41 42 43\n"}]},
+    {"id": "STD-EMPTY-PACKED-FIXED", "mutations": [{"offset": 20, "before": "010000050000030000414243", "after": "000000050000"}], "assertions": [{"command": ["repack", "$input", "$output", "packed", "fixed"], "exit": 0, "stdout": "Wrote repacked DDM 1.1 sequence\n", "output_mutations": [{"offset": 6, "before": "01", "after": "03"}, {"offset": 19, "before": "01", "after": "02"}, {"offset": 26, "before": "", "after": "010000"}]}]},
+    {"id": "STD-EMPTY-NON-UINT", "mutations": [{"offset": 20, "before": "010000050000030000414243", "after": "000000050000"}], "assertions": [{"command": ["optimize", "$input", "$output"], "exit": 1, "error_code": "unsupported_feature", "output_absent": true}]},
+    {"id": "STD-EMPTY-UNKNOWN-TYPE", "mutations": [{"offset": 20, "before": "010000050000030000414243", "after": "000000050000"}, {"offset": 25, "before": "00", "after": "7f"}], "assertions": [{"command": ["repack", "$input", "$output", "standard", "variable"], "exit": 1, "error_code": "unsupported_feature", "output_absent": true}]},
     {"id": "STD-WRITE-1-EMPTY", "mutations": [{"offset": 20, "before": "010000050000030000414243", "after": "000000050000"}], "assertions": [{"tool": "adapter", "command": ["list-empty", "1", "$output"], "exit": 0, "output_mutations": []}, {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM list root\n"}]},
     {"id": "STD-WRITE-1-BAD-UTF8", "mutations": [{"offset": 31, "before": "43", "after": "ff"}], "assertions": [{"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_utf8"}, {"tool": "adapter", "command": ["list-invalid", "1", "$output"], "exit": 1, "error_code": "invalid_utf8", "output_absent": true}]}
    ]},
@@ -753,6 +756,10 @@
       {"command": ["element", "$input", "3"], "exit": 0, "stdout": "STRING 2 bytes 58 59\n"},
       {"command": ["element", "$input", "4"], "exit": 3, "stderr": "Missing element 4\n"}
      ]},
+    {"id": "STD-OFFSETS-ALL-NULL", "mutations": [{"offset": 21, "before": "0d0000000204c3a95859", "after": "000000000000"}], "assertions": [{"command": ["element", "$input", "3"], "exit": 0, "stdout": "NULL 0 bytes\n"}, {"command": ["repack", "$input", "$output", "standard", "offsets"], "exit": 0, "stdout": "Wrote repacked DDM 1.1 sequence\n", "output_mutations": [{"offset": 5, "before": "00", "after": "01"}]}]},
+    {"id": "STD-OFFSETS-NULL-TO-PACKED", "mutations": [{"offset": 21, "before": "0d0000000204c3a95859", "after": "000000000000"}], "assertions": [{"command": ["repack", "$input", "$output", "packed", "variable"], "exit": 1, "error_code": "invalid_structure", "output_absent": true}]},
+    {"id": "STD-OFFSETS-TRAILING", "mutations": [{"offset": 26, "before": "04", "after": "03"}], "assertions": [{"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}]},
+    {"id": "STD-OFFSETS-NULL-WITH-BYTES", "mutations": [{"offset": 21, "before": "0d", "after": "09"}], "assertions": [{"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}]},
     {"id": "STD-OFFSETS-DECREASING", "mutations": [{"offset": 25, "before": "02", "after": "05"}],
      "assertions": [
       {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}
