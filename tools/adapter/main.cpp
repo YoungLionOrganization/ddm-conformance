@@ -346,6 +346,27 @@ int main(int argc, char** argv) {
     if (argc == 4 && (command == "list-one" || command == "list-empty" || command == "list-invalid")) {
         return write_list(command, argv[2], argv[3]);
     }
+    if (argc == 3 && command == "indexed-reverse") {
+        const auto data = read_example(argv[2]);
+        auto opened = DocumentReader::open_memory(data, {.list_checkpoint_interval = 1});
+        if (const auto* problem = std::get_if<DocumentError>(&opened)) {
+            return error(*problem);
+        }
+        const auto& reader = std::get<DocumentReader>(opened);
+        for (auto i = reader.info().entry_count; i > 0; --i) {
+            const auto found = reader.at(i - 1);
+            if (const auto* problem = std::get_if<DocumentError>(&found)) {
+                return error(*problem);
+            }
+            const auto& item = std::get<std::optional<FieldValue>>(found);
+            if (!item) {
+                return 2;
+            }
+            std::cout << std::dec << i - 1 << ' ' << static_cast<unsigned>(item->type) << ' ';
+            hex(item->bytes);
+        }
+        return 0;
+    }
     if (argc == 3 && command == "visit-strings") {
         const auto data = read_example(argv[2]);
         auto opened = DocumentReader::open_memory(data);

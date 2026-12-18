@@ -82,6 +82,7 @@
    "cases": [
     {"id": "STD-HET-001",
      "assertions": [
+      {"tool": "adapter", "command": ["indexed-reverse", "$input"], "exit": 0, "stdout": "1 5 41\n0 3 01\n"},
       {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM list root\n"},
       {"command": ["element", "$input", "0"], "exit": 0, "stdout": "UINT 1 bytes 01\n"},
       {"command": ["element", "$input", "1"], "exit": 0, "stdout": "STRING 1 bytes 41\n"},
@@ -89,6 +90,7 @@
      ]},
     {"id": "STD-HET-001-TRUNCATED", "mutations": [{"offset": 28, "before": "41", "after": ""}],
      "assertions": [
+      {"tool": "adapter", "command": ["indexed-reverse", "$input"], "exit": 1, "error_code": "truncated_input", "stdout": ""},
       {"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}
      ]}
    ]},
@@ -96,6 +98,7 @@
    "cases": [
     {"id": "STD-VAR-001",
      "assertions": [
+      {"tool": "adapter", "command": ["indexed-reverse", "$input"], "exit": 0, "stdout": "1 3 00 01\n0 3 ff\n"},
       {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM list root\n"},
       {"command": ["element", "$input", "0"], "exit": 0, "stdout": "UINT 1 bytes ff\n"},
       {"command": ["element", "$input", "1"], "exit": 0, "stdout": "UINT 2 bytes 00 01\n"},
@@ -103,6 +106,7 @@
      ]},
     {"id": "STD-VAR-001-TRUNCATED", "mutations": [{"offset": 28, "before": "01", "after": ""}],
      "assertions": [
+      {"tool": "adapter", "command": ["indexed-reverse", "$input"], "exit": 1, "error_code": "truncated_input", "stdout": ""},
       {"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}
      ]}
    ]},
@@ -721,6 +725,7 @@
    "cases": [
     {"id": "PCK-VAR",
      "assertions": [
+      {"tool": "adapter", "command": ["indexed-reverse", "$input"], "exit": 0, "stdout": "2 3 00 00 01\n1 3 00 01\n0 3 ff\n"},
       {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid PackedDDM list root\n"},
       {"command": ["element", "$input", "0"], "exit": 0, "stdout": "UINT 1 bytes ff\n"},
       {"command": ["element", "$input", "1"], "exit": 0, "stdout": "UINT 2 bytes 00 01\n"},
@@ -728,6 +733,7 @@
      ]},
     {"id": "PCK-VAR-TRUNCATED", "mutations": [{"offset": 25, "before": "03", "after": "04"}],
      "assertions": [
+      {"tool": "adapter", "command": ["indexed-reverse", "$input"], "exit": 1, "error_code": "truncated_input", "stdout": ""},
       {"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}
      ]}
    ]},
