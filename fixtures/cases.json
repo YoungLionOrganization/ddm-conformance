@@ -655,6 +655,7 @@
    "cases": [
     {"id": "CNT-AES-DIRECTORY",
      "assertions": [
+      {"tool": "adapter", "command": ["stream-section", "$input", "7"], "exit": 0, "stdout": "09 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 a3 55 7f 8e a4 d3 05 28 3e 64 1e 38 e1 d4 c8 14 8a e3 0d 3d 4c 60 6a 6e 06 4f c4 d2 bb f3 8c 18 72 60\n"},
       {"command": ["analyze", "$input"], "exit": 0, "stdout": "Version: 1.1\nProfile: ContainerDDM\nRoot: section\nFile bytes: 77\nHeader bytes: 17\nBody bytes: 60\nRoot entries: 1\nMetadata widths (ID/TYPE/LENGTH/REF/OFFSET): 1/1/1/1/1\n"}
      ]},
     {"id": "CNT-AES-AUTHENTICATION", "assertions": [
@@ -837,6 +838,10 @@
       {"command": ["analyze", "$input"], "exit": 0, "stdout": "Version: 1.0\nProfile: ContainerDDM\nRoot: section\nFile bytes: 84\nHeader bytes: 17\nBody bytes: 67\nRoot entries: 3\nMetadata widths (ID/TYPE/LENGTH/REF/OFFSET): 1/1/1/1/1\n"}
      ]},
     {"id": "CNT-SECTION-ACCESS", "assertions": [
+      {"tool": "adapter", "command": ["stream-section", "$input", "1"], "exit": 0, "stdout": "44 44 4d 00 01 00 01 00 01 01 01 01 01 00 15 00 01 01 03 01 61 01 01 01 14\n"},
+      {"tool": "adapter", "command": ["stream-section", "$input", "2"], "exit": 0, "stdout": "44 44 4d 00 01 00 03 00 01 01 01 01 01 01 11 00 00 02 02 03 02 01 00 00 01\n"},
+      {"tool": "adapter", "command": ["stream-section", "$input", "3"], "exit": 0, "stdout": "aa\n"},
+      {"tool": "adapter", "command": ["stream-section", "$input", "4"], "exit": 3, "stdout": ""},
       {"tool": "adapter", "command": ["section-bytes", "$input", "3"], "exit": 0, "stdout": "aa\n"},
       {"tool": "adapter", "command": ["section-bytes", "$input", "4"], "exit": 3}
     ]},

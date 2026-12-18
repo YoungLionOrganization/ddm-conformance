@@ -562,6 +562,9 @@ int main(int argc, char** argv) {
         return mapped_field(argv[2], *id);
     }
     ReadLimits limits;
+    if (command == "stream-section") {
+        limits.max_value_bytes = 3;
+    }
     if (command == "fixture-auth") {
         // The published golden vector uses a zero test key and key ID 9.
         limits.section_key = [](std::uint64_t key) -> std::optional<Aes256Key> {
@@ -605,6 +608,19 @@ int main(int argc, char** argv) {
             }
         }
         return 3;
+    }
+    if (command == "stream-section" && id && argc == 4) {
+        std::ostringstream sink;
+        const auto copied = reader.stream_section_bytes(*id, sink);
+        if (const auto* problem = std::get_if<DocumentError>(&copied)) {
+            return error(*problem);
+        }
+        if (!std::get<bool>(copied)) {
+            return 3;
+        }
+        const auto bytes = sink.str();
+        hex(std::as_bytes(std::span{bytes}));
+        return 0;
     }
     if (command == "section-bytes" && id && argc == 4) {
         const auto selected = reader.section_bytes(*id);

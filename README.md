@@ -2,7 +2,7 @@
 
 This repository defines the implementation-independent evidence for DDM reader, writer and interoperability claims. The first reader claim covers every required layout in StandardDDM, SchemaDDM and PackedDDM. Each profile needs its own result. The specification owns the grammar, identifier assignments and compatibility rules.
 
-The current manifest contains 68 candidate vectors, 251 scenarios and 477 assertions. Run `python3 tools/lint_corpus.py` to recount them. The architecture audit preserves its earlier baseline. See the [local provider runs](docs/PROVIDER-RUNS.md) for observed results. A reviewed fixture release and independent implementation reports are still required.
+The current manifest contains 68 candidate vectors, 251 scenarios and 482 assertions. Run `python3 tools/lint_corpus.py` to recount them. The architecture audit preserves its earlier baseline. See the [local provider runs](docs/PROVIDER-RUNS.md) for observed results. A reviewed fixture release and independent implementation reports are still required.
 
 | Document | What to look up |
 | --- | --- |
@@ -18,7 +18,7 @@ The current manifest contains 68 candidate vectors, 251 scenarios and 477 assert
 
 ## Independent C++ API checks
 
-The schema edit commands require Core commit `1e8ed93` or later. The list visitor requires `a60a90e` or later. Indexed reverse reads require `697efef` or later. Migration previews require `2da4b86` or later. Cross-field rules require `106828c` or later. Packed UINT choices require `0358853` or later.
+The schema edit commands require Core commit `1e8ed93` or later. The list visitor requires `a60a90e` or later. Indexed reverse reads require `697efef` or later. Migration previews require `2da4b86` or later. Cross-field rules require `106828c` or later. Packed UINT choices require `0358853` or later. Stored section streams require `8643b93` or later.
 
 Build and install a pinned DDM Core revision using CMake, then build the
 adapter against that installation. The adapter checks the same pinned
