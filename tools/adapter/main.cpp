@@ -548,6 +548,19 @@ int main(int argc, char** argv) {
         constexpr std::array replacement{B{0}, B{1}};
         return write_example(argv[3], replace_standard_record_field(original, path, replacement));
     }
+    if (argc == 4 && (command == "stream-replace" || command == "stream-replace-short")) {
+        const auto child = encode_standard_fields_v1_1({});
+        if (const auto* problem = std::get_if<DocumentError>(&child)) {
+            return error(*problem);
+        }
+        const auto& bytes = std::get<std::vector<B>>(child);
+        std::istringstream input(std::string(reinterpret_cast<const char*>(bytes.data()), bytes.size()));
+        const auto length = bytes.size() + (command == "stream-replace-short" ? 1U : 0U);
+        if (const auto problem = replace_streamed_section(argv[2], argv[3], 1, input, length)) {
+            return error(*problem);
+        }
+        return 0;
+    }
     if (argc == 4 && command == "stream-container") {
         // Only the stored extents from complete-layouts block 8 are inputs.
         std::ifstream input(argv[2], std::ios::binary);

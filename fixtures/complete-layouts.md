@@ -115,6 +115,12 @@ makes an unknown section required. Moving the first section start from
 33 to 34 at byte 21 makes the directory noncontiguous. Changing the
 field child's magic at byte 33 makes that required child invalid.
 
+CNT-STREAM-REPLACE writes a 1.1 parent with an empty Standard 1.1 child
+at byte 33. A 17-byte header and zero field count occupy 18 bytes,
+seven fewer than the original. The other starts move to 51 and 76.
+The Packed child and opaque byte are unchanged. Declaring one extra
+input byte must fail without creating the destination.
+
 ## StandardDDM adaptive list
 
 ```text

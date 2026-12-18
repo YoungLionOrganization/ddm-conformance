@@ -845,6 +845,19 @@
       {"tool": "adapter", "command": ["section-bytes", "$input", "3"], "exit": 0, "stdout": "aa\n"},
       {"tool": "adapter", "command": ["section-bytes", "$input", "4"], "exit": 3}
     ]},
+    {"id": "CNT-STREAM-REPLACE", "assertions": [
+      {"tool": "adapter", "command": ["stream-replace", "$input", "$output"], "exit": 0, "output_mutations": [
+        {"offset": 5, "before": "00", "after": "01"},
+        {"offset": 22, "before": "19", "after": "12"},
+        {"offset": 26, "before": "3a", "after": "33"},
+        {"offset": 31, "before": "53", "after": "4c"},
+        {"offset": 33, "before": "44444d00010001000101010101001500010103016101010114", "after": "44444d000101010001010101010011000000"}
+      ]},
+      {"command": ["validate", "$output"], "exit": 0, "stdout": "Valid ContainerDDM section root\n"}
+    ]},
+    {"id": "CNT-STREAM-REPLACE-SHORT", "assertions": [
+      {"tool": "adapter", "command": ["stream-replace-short", "$input", "$output"], "exit": 1, "error_code": "truncated_input", "output_absent": true}
+    ]},
     {"id": "CNT-STREAM-WRITER", "assertions": [
       {"tool": "adapter", "command": ["stream-container", "$input", "$output"], "exit": 0, "output_mutations": [{"offset": 5, "before": "00", "after": "01"}]}
     ]},
