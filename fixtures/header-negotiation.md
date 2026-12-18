@@ -36,3 +36,18 @@ payload `0x55`; `id=0x8002`, `flags=0`, 1-byte payload `0x66`), giving
 01 01 03 01 61 01 80 00 01 00 00 00 55 02 80 00
 01 00 00 00 66 01 01 01 2a
 ```
+
+## Conversion and mutation controls
+
+Widening all five widths of block 1 to two adds four bytes to its
+registry and three to its body. Its version stays 1.0. A separate
+upgrade changes only byte 5. A 1.0 file using the later FLOAT type
+must fail validation before any version change.
+
+For block 2, replacing the first ID with 0x8003 deliberately places it
+before 0x8002. Replacing field 1 with UINT 256 must preserve both opaque
+envelopes in that order. Only length and value at 39 change. The Core
+`reencode_standard_fields` contract requires unchanged widths for
+unknown metadata, so widening must fail without output. A required
+second feature, a 1.0 header with trailing envelopes or a future minor
+version prevents both conversion and width rewriting.

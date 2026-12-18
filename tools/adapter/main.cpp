@@ -700,6 +700,11 @@ int main(int argc, char** argv) {
     if (argc == 4 && command == "write-schema-catalog") {
         return catalog_example(argv[2], argv[3], true);
     }
+    if (argc == 4 && command == "replace-root-uint") {
+        constexpr std::array replacement{B{0}, B{1}};
+        const std::array changes{FieldMutation{1, std::span<const B>{replacement}}};
+        return write_example(argv[3], mutate_standard_fields(read_example(argv[2]), changes));
+    }
     if (argc == 4 && command == "replace-nested-uint") {
         std::array<B, 41> original{};
         std::ifstream input(argv[2], std::ios::binary);
