@@ -328,6 +328,37 @@ std::vector<B> read_example(const std::filesystem::path& source) {
     return {bytes.begin(), bytes.end()};
 }
 
+int reuse_blocks(const std::filesystem::path& source, const std::filesystem::path& output) {
+    const auto directory = output.parent_path() / "reused-blocks";
+    if (!std::filesystem::create_directory(directory)) {
+        return 2;
+    }
+    const auto count = [&] {
+        return std::distance(std::filesystem::directory_iterator(directory),
+                             std::filesystem::directory_iterator{});
+    };
+    const auto captured = store_block_snapshot(directory, read_example(source), 1);
+    if (const auto* problem = std::get_if<DocumentError>(&captured)) {
+        return error(*problem);
+    }
+    const auto first = count();
+    const auto replay = store_block_snapshot_file(directory, source, 1);
+    if (const auto* problem = std::get_if<DocumentError>(&replay)) {
+        return error(*problem);
+    }
+    const auto& original = std::get<BlockSnapshot>(captured);
+    const auto& snapshot = std::get<BlockSnapshot>(replay);
+    if (snapshot.blocks != original.blocks || snapshot.merkle != original.merkle) {
+        return 2;
+    }
+    if (const auto problem = restore_block_snapshot(directory, snapshot, output)) {
+        return error(*problem);
+    }
+    std::cout << snapshot.blocks.size() << ' ' << first << ' ' << count() << '\n';
+    hex(snapshot.merkle);
+    return 0;
+}
+
 // Seed an isolated store from the independent base fixture and its pinned IDs.
 // Do not derive file names from the decoder being checked.
 int verify_blocks(std::string_view mode, const std::filesystem::path& manifest,
@@ -347,7 +378,7 @@ int verify_blocks(std::string_view mode, const std::filesystem::path& manifest,
     if (base.size() != 25 || !std::filesystem::create_directory(directory)) {
         return 2;
     }
-    if (mode == "corrupt") {
+    if (mode == "corrupt" || mode == "corrupt-reuse") {
         base.back() ^= B{1};
     } else if (mode != "complete" && mode != "missing") {
         return 2;
@@ -363,6 +394,16 @@ int verify_blocks(std::string_view mode, const std::filesystem::path& manifest,
         if (!file) {
             return 2;
         }
+    }
+    if (mode == "corrupt-reuse") {
+        const auto replay = store_block_snapshot_file(directory, source, 8);
+        if (read_example(directory / ids.back()) != std::vector<B>{base.back()}) {
+            return 2;
+        }
+        if (const auto* problem = std::get_if<DocumentError>(&replay)) {
+            return error(*problem);
+        }
+        return 2;
     }
     if (const auto problem = restore_block_snapshot(directory, std::get<BlockSnapshot>(decoded), output)) {
         return error(*problem);
@@ -701,6 +742,9 @@ int main(int argc, char** argv) {
     if (argc == 4 && (command == "migrate-nullable-schema" || command == "preview-nullable-schema" ||
                       command == "preview-dropped-id")) {
         return migrate_nullable_schema(command, argv[2], argv[3]);
+    }
+    if (argc == 4 && command == "reuse-blocks") {
+        return reuse_blocks(argv[2], argv[3]);
     }
     if (argc == 4 && (command == "write-block-manifest" || command == "write-streamed-block-manifest")) {
         return write_block_manifest(argv[2], argv[3], command == "write-streamed-block-manifest");

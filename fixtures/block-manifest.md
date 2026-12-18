@@ -36,3 +36,10 @@ bytes under the pinned lowercase digest names. The output must equal the
 base. A changed root, ID or ID order must fail verification. Removing or
 corrupting the final one-byte block exercises failure after three valid
 blocks. No failure may publish the destination.
+
+The reuse case splits the same base into 25 one-byte blocks. Eight
+different byte values require eight files, including after a streaming
+replay. The expected root follows the largest-power-of-two prefix rule
+from [the storage draft](https://github.com/YoungLionOrganization/ddm-spec/blob/54794b8c401d15a8049cd33d59e1c215915940d66041fa10e52fe4c601215eaf/IMMUTABLE-STORAGE.md).
+A separate eight-byte replay with an incorrect terminal block under the
+right name must reject the existing content and leave it unchanged.

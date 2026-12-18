@@ -267,7 +267,7 @@ OPERATIONS = {
         write-block-manifest write-streamed-block-manifest write-authenticated-stream stream-container
         list-one list-empty list-invalid list-nullable list-registered schema-row schema-empty
         schema-duplicate uint-choice uint-short""".split()),
-    "validate": frozenset("validate verify-block-manifest fixture-auth less-6-4 require-4".split()),
+    "validate": frozenset("validate reuse-blocks verify-block-manifest fixture-auth less-6-4 require-4".split()),
     "other": frozenset(),
 }
 

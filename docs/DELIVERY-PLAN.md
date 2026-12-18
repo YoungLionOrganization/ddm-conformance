@@ -92,3 +92,14 @@ Next verify duplicate block reuse, chained delta rejection and conversion
 of typed empty or all-NULL sequences. Require unchanged source bytes after
 each operation. Independent review and decisions on persistent catalogs
 remain open.
+
+### Conversion and replay checkpoint
+
+On Core `ca2343b`, both local configurations passed 298 cases with 553
+distinct assertions across 72 candidate vectors. Empty and all-NULL
+controls at `ab03792` preserve declared types. `9cef575` checks exact
+buffered and streaming delta bytes and rejects reordered, repeated and
+corrupted chains. The block replay checks eight unique files across 25
+references and verifies the unbalanced Merkle tree. Next cover version
+skew and profile-specific review evidence. No independent sign-off is
+implied by this checkpoint.
