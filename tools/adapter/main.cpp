@@ -928,6 +928,12 @@ int main(int argc, char** argv) {
             return key == 9 ? std::optional{Aes256Key{}} : std::nullopt;
         };
     }
+    bool allow_blob = true;
+    if (command == "lazy-blob-recheck") {
+        limits.blob_key = [&](std::uint64_t id) -> std::optional<Aes256Key> {
+            return allow_blob && id == 9 ? std::optional{Aes256Key{}} : std::nullopt;
+        };
+    }
     if (command == "blob-fixture") {
         limits.blob_key = [](std::uint64_t id) -> std::optional<Aes256Key> {
             return id == 9 ? std::optional{Aes256Key{}} : std::nullopt;
@@ -951,6 +957,28 @@ int main(int argc, char** argv) {
         const LazyReader lazy(reader);
         const auto problem = lazy.reader().validate_all();
         return problem ? error(*problem) : 0;
+    }
+    if (argc == 3 && command == "lazy-blob-recheck") {
+        const LazyReader lazy(reader);
+        const auto first = lazy.blob_range(0, 5);
+        if (const auto* problem = std::get_if<DocumentError>(&first)) {
+            return problem->code == DocumentErrorCode::provider_unavailable ? error(*problem) : 2;
+        }
+        allow_blob = false;
+        const auto second = lazy.blob_range(0, 5);
+        const auto* problem = std::get_if<DocumentError>(&second);
+        return problem && lazy.stats().entries == 0 ? error(*problem) : 2;
+    }
+    if (argc == 3 && command == "lazy-hit-limit") {
+        const auto context = OperationContext::create({.max_materialized_bytes = 2});
+        const LazyReader lazy(reader, {LazyCachePolicy::clock, 4096, false, context});
+        const auto first = lazy.field(1);
+        if (!std::holds_alternative<std::optional<FieldValue>>(first) || lazy.stats().entries != 1) {
+            return 2;
+        }
+        const auto second = lazy.field(1);
+        const auto* problem = std::get_if<DocumentError>(&second);
+        return problem && lazy.stats().hits == 0 ? error(*problem) : 2;
     }
     if (argc == 3 && command == "lazy-cancel-source") {
         const LazyReader lazy(reader, {LazyCachePolicy::lru, 4096, false, OperationContext::create()});

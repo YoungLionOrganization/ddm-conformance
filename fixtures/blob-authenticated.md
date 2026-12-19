@@ -21,3 +21,10 @@ independent Python decoder. It checks the bootstrap, both raw chunk extents,
 ciphertext CRC32C, nonce uniqueness, AAD, authenticated plaintext and exact
 end of file. The enabled run needs Python's `cryptography` package. The
 disabled run verifies that an unavailable provider does not leave an output.
+
+### LazyDDM resolver lifetime
+
+Request the first five bytes with the published test key, then withdraw
+the key and request the same range. The default reader must consult the
+resolver again and report key_unavailable without a cached entry. Without
+OpenSSL the initial read must report provider_unavailable.

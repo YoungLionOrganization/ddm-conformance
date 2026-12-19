@@ -52,3 +52,8 @@ the original three bytes. Expect two misses, zero hits and one final
 entry. Separately, warm the field cache with distinct source and cache
 contexts. Cancelling the source must reject the second request before
 recording a hit, even when the cache context remains active.
+
+With a separate CLOCK cache context limited to two materialized bytes,
+the initial three-byte field loads from the source and is cached. The
+second request cannot return a three-byte copy under the cache limit.
+It must report a resource limit without counting a successful hit.

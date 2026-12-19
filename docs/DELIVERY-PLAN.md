@@ -147,3 +147,11 @@ At Core `9ac8914`, all three Linux configurations passed 362 cases with
 while retaining metrics. Cancelling the source prevents reuse through a
 different cache context. Next exercise owning-copy limits and repeated
 authenticated range reads with a changing key provider.
+
+### LazyDDM copy and access budgets (10.3.3)
+
+Core `8cce012` passed 364 scenarios in all three Linux configurations,
+with 649 distinct assertions. Warm field copies respect the materialized
+byte cap. Authenticated reads recheck the resolver under default options.
+Next compare indexed field framing with selective validation, including
+late errors and duplicate IDs. All vectors remain candidates.
