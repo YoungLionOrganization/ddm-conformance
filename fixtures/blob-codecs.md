@@ -21,3 +21,13 @@ over the stored frame using polynomial 0x82F63B78 in reflected form.
 03 11 09 F9 F8 9A F4
 78 9C 33 34 32 36 31 35 33 B7 B0 04 00 09 1E 01 DE
 ```
+
+## Full consumption controls
+
+For each of LZ4, DEFLATE and Zstandard (in blob-chunks.md), the variants
+append 00, concatenate two frames, remove the final byte, or declare
+ten bytes of logical output. Concatenation declares 18 bytes, so the
+decoded size alone would be plausible. Each stored extent carries a
+newly calculated CRC32C over exactly its bytes. Even a one-byte logical
+read must reject an invalid frame. A build lacking that provider reports
+provider unavailability after the checksum passes.
