@@ -734,6 +734,21 @@ int main(int argc, char** argv) {
         return 0;
     }
     if (argc == 3) {
+        if (command == "write-raw-blob" || command == "write-short-blob") {
+            constexpr std::string_view digits = "123456789";
+            const auto chunk = BlobChunkInput{std::as_bytes(std::span{digits})};
+            return write_example(argv[2], encode_blob(std::array{chunk, chunk},
+                                                       command == "write-raw-blob" ? 51 : 50));
+        }
+        if (command == "stream-raw-blob") {
+            std::istringstream input("123456789123456789");
+            std::ofstream output(argv[2], std::ios::binary);
+            if (const auto problem = write_blob_stream(input, output, 18, 9)) {
+                return error(*problem);
+            }
+            output.close();
+            return output ? 0 : 2;
+        }
         if (command == "write-authenticated-stream") {
             std::istringstream input("proof!");
             std::ofstream output(argv[2], std::ios::binary);
@@ -838,6 +853,11 @@ int main(int argc, char** argv) {
         return mapped_field(argv[2], *id);
     }
     ReadLimits limits;
+    if (command == "blob-eight-byte-limit") {
+        limits.max_decompressed_chunk_bytes = 8;
+    } else if (command == "blob-ratio-one") {
+        limits.max_decompression_ratio = 1;
+    }
     if (command == "stream-section") {
         limits.max_value_bytes = 3;
     }
@@ -857,7 +877,8 @@ int main(int argc, char** argv) {
         return error(*problem);
     }
     const auto& reader = std::get<DocumentReader>(opened);
-    if (command == "blob-fixture" && argc == 3) {
+    if ((command == "blob-fixture" || command == "blob-eight-byte-limit" || command == "blob-ratio-one") &&
+        argc == 3) {
         const auto range = reader.blob_range(0, 5);
         if (const auto* problem = std::get_if<DocumentError>(&range)) {
             return error(*problem);

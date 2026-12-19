@@ -28,3 +28,11 @@ enabled, reading logical bytes [2, 5) returns "345". With the provider
 disabled, opening still exposes the logical length and reading returns
 a provider-unavailable error. Corrupting the frame yields an integrity
 error on either build.
+
+Both byte-buffer and stream writers use two nine-byte chunks. The first
+has a 51-byte output limit, then 50 bytes for the denial case. The stream
+writer declares 18 logical bytes and uses a chunk size of nine. Neither
+writer takes any encoded bytes as input. Raw chunks are exempt from
+decompression limits. Each compressed provider control sets the per-chunk
+cap to eight, or declares a logical size one byte above the stored extent
+with a 1:1 ratio cap. Both limits apply before provider invocation.

@@ -628,6 +628,16 @@
    ]},
   {"source": "blob-chunks.md", "block": 1, "sha256": "bafc655724de865747ddc4a741e23385bb31d83f4d0b96ed08ac1200fa8d2968", "profile": "BlobDDM", "version": "1.1", "layout": "raw chunks", "authority": "FORMAT-1.1.md#chunked-blobddm", "review": "candidate",
    "cases": [
+    {"id": "BLOB-RAW-EXEMPT", "mutations": [], "assertions": [{"tool": "adapter", "command": ["blob-eight-byte-limit", "$input"], "exit": 0, "stdout": "31 32 33 34 35\n"}, {"tool": "adapter", "command": ["blob-ratio-one", "$input"], "exit": 0, "stdout": "31 32 33 34 35\n"}]},
+    {"id": "BLOB-RAW-WRITE-BUFFERED", "mutations": [], "assertions": [{"tool": "adapter", "command": ["write-raw-blob", "$output"], "exit": 0, "output_mutations": []}]},
+    {"id": "BLOB-RAW-WRITE-STREAM", "mutations": [], "assertions": [{"tool": "adapter", "command": ["stream-raw-blob", "$output"], "exit": 0, "output_mutations": []}]},
+    {"id": "BLOB-RAW-WRITE-SHORT", "mutations": [], "assertions": [{"tool": "adapter", "command": ["write-short-blob", "$output"], "exit": 1, "error_code": "resource_limit", "output_absent": true}]},
+    {"id": "BLOB-RAW-COUNT-SHORT", "mutations": [{"offset": 18, "before": "02", "after": "01"}], "assertions": [{"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}]},
+    {"id": "BLOB-RAW-COUNT-LONG", "mutations": [{"offset": 18, "before": "02", "after": "03"}], "assertions": [{"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}]},
+    {"id": "BLOB-RAW-BAD-CODEC", "mutations": [{"offset": 19, "before": "00", "after": "ff"}], "assertions": [{"command": ["validate", "$input"], "exit": 1, "error_code": "unsupported_feature"}]},
+    {"id": "BLOB-RAW-ZERO-LENGTH", "mutations": [{"offset": 20, "before": "0909", "after": "0000"}], "assertions": [{"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}]},
+    {"id": "BLOB-RAW-MISMATCH", "mutations": [{"offset": 21, "before": "09", "after": "08"}], "assertions": [{"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}]},
+    {"id": "BLOB-RAW-SHORT-FINAL", "mutations": [{"offset": 50, "before": "39", "after": ""}], "assertions": [{"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}]},
     {"id": "BLOB-RAW",
      "assertions": [
       {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid BlobDDM list root\n"},
@@ -649,6 +659,8 @@
    ]},
   {"source": "blob-chunks.md", "block": 2, "sha256": "c2a40fd69379734eb3f80725391caac54d19f065e10e4f029fa7b81678bbcd68", "profile": "BlobDDM", "version": "1.1", "layout": "zstd chunks", "authority": "FORMAT-1.1.md#chunked-blobddm", "review": "candidate",
    "cases": [
+    {"id": "BLOB-ZSTD-BYTE-CAP", "mutations": [], "assertions": [{"tool": "adapter", "command": ["blob-eight-byte-limit", "$input"], "exit": 1, "error_code": "resource_limit"}]},
+    {"id": "BLOB-ZSTD-RATIO-CAP", "mutations": [{"offset": 21, "before": "09", "after": "13"}], "assertions": [{"tool": "adapter", "command": ["blob-ratio-one", "$input"], "exit": 1, "error_code": "resource_limit"}]},
     {"id": "BLOB-ZSTD-FRAMING",
      "assertions": [
       {"command": ["analyze", "$input"], "exit": 0, "stdout": "Version: 1.1\nProfile: BlobDDM\nRoot: list\nFile bytes: 44\nHeader bytes: 17\nBody bytes: 27\nRoot entries: 1\nMetadata widths (ID/TYPE/LENGTH/REF/OFFSET): 1/1/1/1/1\n"}
@@ -1095,10 +1107,14 @@
     ]
   },
   {"source": "blob-codecs.md", "block": 1, "sha256": "e956a6472effdaaefe6bf54bf21d60ec3581f430181bc52647de5c7b4d6f8b19", "profile": "BlobDDM", "version": "1.1", "layout": "LZ4 chunk", "authority": "FORMAT-1.1.md#chunked-blobddm", "review": "candidate", "cases": [
+    {"id": "BLOB-LZ4-BYTE-CAP", "mutations": [], "assertions": [{"tool": "adapter", "command": ["blob-eight-byte-limit", "$input"], "exit": 1, "error_code": "resource_limit"}]},
+    {"id": "BLOB-LZ4-RATIO-CAP", "mutations": [{"offset": 21, "before": "09", "after": "19"}], "assertions": [{"tool": "adapter", "command": ["blob-ratio-one", "$input"], "exit": 1, "error_code": "resource_limit"}]},
     {"id": "BLOB-LZ4-DECODE", "assertions": [{"command": ["blob-range", "$input", "7", "2"], "exit": 0, "stdout": "BYTES 2 bytes 38 39\n", "when": {"lz4": true}}, {"command": ["blob-range", "$input", "7", "2"], "exit": 1, "stderr": "provider_unavailable at byte 26\n", "when": {"lz4": false}}]},
     {"id": "BLOB-LZ4-CRC", "mutations": [{"offset": 49, "before": "00", "after": "01"}], "assertions": [{"command": ["validate", "$input"], "exit": 1, "stderr": "integrity_failure at byte 26\n"}]}
    ]},
   {"source": "blob-codecs.md", "block": 2, "sha256": "9b801cd35e89326f22fb6539caede1fb3b4965db1435e59fa0d29027f3e09315", "profile": "BlobDDM", "version": "1.1", "layout": "DEFLATE chunk", "authority": "FORMAT-1.1.md#chunked-blobddm", "review": "candidate", "cases": [
+    {"id": "BLOB-DEFLATE-BYTE-CAP", "mutations": [], "assertions": [{"tool": "adapter", "command": ["blob-eight-byte-limit", "$input"], "exit": 1, "error_code": "resource_limit"}]},
+    {"id": "BLOB-DEFLATE-RATIO-CAP", "mutations": [{"offset": 21, "before": "09", "after": "12"}], "assertions": [{"tool": "adapter", "command": ["blob-ratio-one", "$input"], "exit": 1, "error_code": "resource_limit"}]},
     {"id": "BLOB-DEFLATE-DECODE", "assertions": [{"command": ["blob-range", "$input", "7", "2"], "exit": 0, "stdout": "BYTES 2 bytes 38 39\n", "when": {"deflate": true}}, {"command": ["blob-range", "$input", "7", "2"], "exit": 1, "stderr": "provider_unavailable at byte 26\n", "when": {"deflate": false}}]},
     {"id": "BLOB-DEFLATE-CRC", "mutations": [{"offset": 42, "before": "de", "after": "df"}], "assertions": [{"command": ["validate", "$input"], "exit": 1, "stderr": "integrity_failure at byte 26\n"}]}
    ]},

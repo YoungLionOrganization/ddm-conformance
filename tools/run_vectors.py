@@ -261,9 +261,9 @@ def coverage_rows(results):
 # analysis and snapshots are not direct coverage of a profile writer.
 OPERATIONS = {
     "read": frozenset("""field nested-field element element-field record feature section-bytes
-        stream-section indexed-reverse visit-strings lazy-list lazy-field lazy-uncached mapped-field blob-range blob-fixture
+        stream-section indexed-reverse visit-strings lazy-list lazy-field lazy-uncached mapped-field blob-range blob-fixture blob-eight-byte-limit blob-ratio-one
         open-schema-catalog read-block-manifest read-three-blocks read-delta""".split()),
-    "write": frozenset("""write-standard mapped-grow mapped-invalid mapped-overflow delta-create write-delta write-packed write-schema write-container write-schema-catalog
+    "write": frozenset("""write-standard write-raw-blob write-short-blob stream-raw-blob mapped-grow mapped-invalid mapped-overflow delta-create write-delta write-packed write-schema write-container write-schema-catalog
         write-block-manifest write-streamed-block-manifest write-authenticated-stream stream-container
         list-one list-empty list-invalid list-nullable list-registered schema-row schema-empty
         schema-duplicate uint-choice uint-short""".split()),
