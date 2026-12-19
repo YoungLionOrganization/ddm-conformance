@@ -571,6 +571,11 @@ int main(int argc, char** argv) {
         return 2;
     }
     const std::string_view command = argv[1];
+    if (argc == 4 && command == "blob-chunks-count-overflow") {
+        const std::array<std::byte, 254> zeros{};
+        const auto problem = splice_blob_chunks_file(argv[2], argv[3], 2, 0, zeros, 1);
+        return problem ? error(*problem) : 0;
+    }
     if (argc == 4 && command.starts_with("blob-chunks-")) {
         constexpr std::string_view xyz = "XYZ";
         auto replacement = std::as_bytes(std::span{xyz});

@@ -131,3 +131,11 @@ covering 637 distinct assertions. The Zstd insertion case requires an
 unchanged first frame with the provider enabled and no output with the
 provider disabled. Next check multi-frame mixed codecs and the count
 width ceiling. WD-029 still blocks authenticated mutation.
+
+### Mixed BlobDDM edits (10.5.4)
+
+At Core `6af6cf8`, 360 cases passed on all three Linux configurations.
+The audit covered 644 distinct assertions. Both raw/Zstd orderings, a
+cross-codec replacement, missing provider rejection and count-width
+exhaustion now have independent checks. Next cover lazy invalidation and
+cancellation across a shared reader and keep approval status separate.

@@ -60,3 +60,16 @@ logical splice cases. Removing UINT64_MAX chunks from index 1 must fail
 without publication. Inserting XYZ at index 1 of the single Zstd fixture
 changes its count to two and preserves the complete first frame. Without
 Zstd the reader cannot validate the original, so publication must fail.
+
+### Mixed raw and Zstd frames
+
+Replace either of the identical raw frames in the two-chunk vector with
+the independently encoded Zstd frame above. Replacing chunk 1 with XYZ
+must leave chunk 0 byte-identical in both orders. The cross-boundary edit
+at offset seven has the same raw output as for the original pair. Even
+deleting the only compressed frame requires validation of that frame.
+Without the provider these operations must leave no output.
+
+Appending 254 one-byte raw chunks to the original pair would require a
+count of 256. The one-byte count width cannot grow during this operation.
+Expect a resource limit before publication.
