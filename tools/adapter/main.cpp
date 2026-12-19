@@ -6,6 +6,7 @@
 #include "ddm/document.hpp"
 #include "ddm/lazy.hpp"
 #include "ddm/mapped_edit.hpp"
+#include "ddm/revisions.hpp"
 #include "ddm/schema.hpp"
 #include "ddm/storage.hpp"
 #include "ddm/writer.hpp"
@@ -570,6 +571,30 @@ int main(int argc, char** argv) {
         return 2;
     }
     const std::string_view command = argv[1];
+    if (argc == 4 && command.starts_with("blob-splice-")) {
+        constexpr std::string_view xyz = "XYZ";
+        auto replacement = std::as_bytes(std::span{xyz});
+        std::uint64_t start = 7;
+        std::uint64_t remove = 5;
+        std::uint64_t limit = 255;
+        if (command == "blob-splice-append" || command == "blob-splice-short") {
+            start = 18;
+            remove = 0;
+            limit = command == "blob-splice-short" ? 60 : 61;
+        } else if (command == "blob-splice-truncate") {
+            start = 8;
+            remove = 10;
+            replacement = {};
+        } else if (command == "blob-splice-erase") {
+            start = 0;
+            remove = 18;
+            replacement = {};
+        } else if (command != "blob-splice-cross") {
+            return 2;
+        }
+        const auto problem = splice_blob_file(argv[2], argv[3], start, remove, replacement, 9, limit);
+        return problem ? error(*problem) : 0;
+    }
     if (argc == 3 && command == "read-delta") {
         return read_delta(argv[2]);
     }

@@ -114,3 +114,12 @@ profiles. Private edits exercise retained slices and publication failure.
 Next check transformed views and bounded cache eviction, including
 cancellation. The candidate suite does not establish platform-wide
 mapping support or an independent implementation review.
+
+### BlobDDM range edits (10.5.4)
+
+At Core `8f530da`, all 351 cases passed with mapping disabled, with
+mapping enabled and with all optional providers enabled on Linux.
+The combined audit covered 631 distinct assertions. Independent mode 10
+fixtures check exact bytes after edits and rejection of corrupt inputs.
+Mode 13 mutation stays blocked pending WD-029. Next exercise chunk-index
+edits and preservation of untouched compressed frames.

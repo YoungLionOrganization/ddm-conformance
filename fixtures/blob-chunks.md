@@ -36,3 +36,18 @@ writer takes any encoded bytes as input. Raw chunks are exempt from
 decompression limits. Each compressed provider control sets the per-chunk
 cap to eight, or declares a logical size one byte above the stored extent
 with a 1:1 ratio cap. Both limits apply before provider invocation.
+
+## Candidate mode 10 file edits
+
+The controls use two nine-byte chunks and a nine-byte limit on new
+chunks. At logical offset seven, replacing five bytes with XYZ leaves
+`1234567XY` and `Z456789`. Appending XYZ adds a three-byte chunk and
+requires 61 file bytes. A 60-byte budget must fail. Truncating to eight
+bytes keeps `12345678`. Removing both original chunks leaves a zero
+count. Each expected raw frame has independently calculated CRC32C.
+
+The source must remain byte-identical. A bad final checksum prevents
+even a truncation that removes that chunk. A mode 13 source must reject
+this API without creating an output. These are candidate Core API
+behaviors under the existing grammar. They confer no authority to reuse
+authenticated frames or keys.
