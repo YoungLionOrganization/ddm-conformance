@@ -123,3 +123,11 @@ The combined audit covered 631 distinct assertions. Independent mode 10
 fixtures check exact bytes after edits and rejection of corrupt inputs.
 Mode 13 mutation stays blocked pending WD-029. Next exercise chunk-index
 edits and preservation of untouched compressed frames.
+
+### Whole-chunk operations (10.5.4.1)
+
+Core `faca34f` passed 356 scenarios in each Linux configuration above,
+covering 637 distinct assertions. The Zstd insertion case requires an
+unchanged first frame with the provider enabled and no output with the
+provider disabled. Next check multi-frame mixed codecs and the count
+width ceiling. WD-029 still blocks authenticated mutation.

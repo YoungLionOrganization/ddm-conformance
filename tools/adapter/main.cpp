@@ -571,6 +571,26 @@ int main(int argc, char** argv) {
         return 2;
     }
     const std::string_view command = argv[1];
+    if (argc == 4 && command.starts_with("blob-chunks-")) {
+        constexpr std::string_view xyz = "XYZ";
+        auto replacement = std::as_bytes(std::span{xyz});
+        std::uint64_t first = 1;
+        std::uint64_t remove = 1;
+        if (command == "blob-chunks-append") {
+            first = 2;
+            remove = 0;
+        } else if (command == "blob-chunks-insert") {
+            remove = 0;
+        } else if (command == "blob-chunks-remove") {
+            replacement = {};
+        } else if (command == "blob-chunks-overflow") {
+            remove = UINT64_MAX;
+        } else if (command != "blob-chunks-replace") {
+            return 2;
+        }
+        const auto problem = splice_blob_chunks_file(argv[2], argv[3], first, remove, replacement);
+        return problem ? error(*problem) : 0;
+    }
     if (argc == 4 && command.starts_with("blob-splice-")) {
         constexpr std::string_view xyz = "XYZ";
         auto replacement = std::as_bytes(std::span{xyz});

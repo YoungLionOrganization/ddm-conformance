@@ -51,3 +51,12 @@ even a truncation that removes that chunk. A mode 13 source must reject
 this API without creating an output. These are candidate Core API
 behaviors under the existing grammar. They confer no authority to reuse
 authenticated frames or keys.
+
+### Whole-chunk coordinates
+
+The raw pair supports appending a third frame and removing or replacing
+the second frame. The new frame is the same raw XYZ frame as in the
+logical splice cases. Removing UINT64_MAX chunks from index 1 must fail
+without publication. Inserting XYZ at index 1 of the single Zstd fixture
+changes its count to two and preserves the complete first frame. Without
+Zstd the reader cannot validate the original, so publication must fail.
