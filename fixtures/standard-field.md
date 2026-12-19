@@ -44,3 +44,11 @@ With mapping enabled, the field adapter requires a mapped reader on
 the regular fixture file. With `DDM_ENABLE_MMAP=OFF` it requires buffered
 access. In either build it reads the retained bytes only after dropping
 the reader. The expected value is identical across backends.
+
+### LazyDDM shared-cache controls
+
+Clear through a copy between two requests for field 1. Both must return
+the original three bytes. Expect two misses, zero hits and one final
+entry. Separately, warm the field cache with distinct source and cache
+contexts. Cancelling the source must reject the second request before
+recording a hit, even when the cache context remains active.

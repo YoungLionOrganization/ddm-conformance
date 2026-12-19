@@ -139,3 +139,11 @@ The audit covered 644 distinct assertions. Both raw/Zstd orderings, a
 cross-codec replacement, missing provider rejection and count-width
 exhaustion now have independent checks. Next cover lazy invalidation and
 cancellation across a shared reader and keep approval status separate.
+
+### LazyDDM invalidation (10.3.5)
+
+At Core `9ac8914`, all three Linux configurations passed 362 cases with
+646 distinct assertions. Clearing a shared cache forces a fresh lookup
+while retaining metrics. Cancelling the source prevents reuse through a
+different cache context. Next exercise owning-copy limits and repeated
+authenticated range reads with a changing key provider.

@@ -514,7 +514,7 @@ int mapped_edit(std::string_view mode, const std::filesystem::path& path,
     return problem ? error(*problem) : 0;
 }
 
-int lazy_field(const DocumentReader& reader, std::size_t budget) {
+int lazy_field(const DocumentReader& reader, std::size_t budget, bool clear) {
     const LazyReader lazy(reader, {LazyCachePolicy::lru, budget, false});
     for (int i = 0; i < 2; ++i) {
         const auto selected = lazy.field(1);
@@ -526,6 +526,13 @@ int lazy_field(const DocumentReader& reader, std::size_t budget) {
             return 2;
         }
         hex(value->bytes);
+        if (clear && i == 0) {
+            const auto alias = lazy;
+            alias.clear_cache();
+            if (lazy.stats().entries || lazy.stats().bytes) {
+                return 2;
+            }
+        }
     }
     const auto stats = lazy.stats();
     std::cout << std::dec << stats.hits << ' ' << stats.misses << ' ' << stats.entries
@@ -903,6 +910,10 @@ int main(int argc, char** argv) {
         return mapped_field(argv[2], *id);
     }
     ReadLimits limits;
+    CancellationToken cancel;
+    if (command == "lazy-cancel-source") {
+        limits.context = OperationContext::create({}, cancel);
+    }
     if (command == "blob-eight-byte-limit") {
         limits.max_decompressed_chunk_bytes = 8;
     } else if (command == "blob-ratio-one") {
@@ -941,8 +952,19 @@ int main(int argc, char** argv) {
         const auto problem = lazy.reader().validate_all();
         return problem ? error(*problem) : 0;
     }
-    if (argc == 3 && (command == "lazy-field" || command == "lazy-uncached")) {
-        return lazy_field(reader, command == "lazy-field" ? 4096 : 0);
+    if (argc == 3 && command == "lazy-cancel-source") {
+        const LazyReader lazy(reader, {LazyCachePolicy::lru, 4096, false, OperationContext::create()});
+        const auto first = lazy.field(1);
+        if (!std::holds_alternative<std::optional<FieldValue>>(first) || lazy.stats().entries != 1) {
+            return 2;
+        }
+        cancel.cancel();
+        const auto second = lazy.field(1);
+        const auto* problem = std::get_if<DocumentError>(&second);
+        return problem && lazy.stats().hits == 0 ? error(*problem) : 2;
+    }
+    if (argc == 3 && (command == "lazy-field" || command == "lazy-uncached" || command == "lazy-clear")) {
+        return lazy_field(reader, command == "lazy-uncached" ? 0 : 4096, command == "lazy-clear");
     }
     if (command == "lazy-list" && argc == 3) {
         return lazy_list(reader);

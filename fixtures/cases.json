@@ -15,6 +15,8 @@
     {"id": "STD-CANONICAL", "assertions": [
       {"tool": "adapter", "command": ["canonical-field", "$input", "2"], "exit": 0, "stdout": "03 01 00 00 00 00 00 00 00 14\n"}
     ]},
+    {"id": "LAZY-FIELD-CLEAR", "profile": "LazyDDM", "assertions": [{"tool": "adapter", "command": ["lazy-clear", "$input"], "exit": 0, "stdout": "41 6c 69\n41 6c 69\n0 2 1 1\n"}]},
+    {"id": "LAZY-SOURCE-CANCELLED", "profile": "LazyDDM", "assertions": [{"tool": "adapter", "command": ["lazy-cancel-source", "$input"], "exit": 1, "error_code": "cancelled"}]},
     {"id": "LAZY-FIELD-VALID", "profile": "LazyDDM", "assertions": [{"tool": "adapter", "command": ["lazy-field", "$input"], "exit": 0, "stdout": "41 6c 69\n41 6c 69\n1 1 1 1\n"}, {"tool": "adapter", "command": ["lazy-uncached", "$input"], "exit": 0, "stdout": "41 6c 69\n41 6c 69\n0 2 0 1\n"}, {"tool": "adapter", "command": ["lazy-validate", "$input"], "exit": 0}]},
     {"id": "MAPPED-FIELD-VALID", "profile": "MappedDDM", "assertions": [{"tool": "adapter", "command": ["mapped-field", "$input", "1"], "exit": 0, "stdout": "41 6c 69\n"}, {"tool": "adapter", "command": ["mapped-validate", "$input"], "exit": 0}]},
     {"id": "LAZY-FIELD-UTF8", "profile": "LazyDDM", "mutations": [{"offset": 60, "before": "64", "after": "ff"}], "assertions": [{"tool": "adapter", "command": ["lazy-field", "$input"], "exit": 0, "stdout": "41 6c 69\n41 6c 69\n1 1 1 1\n"}, {"tool": "adapter", "command": ["lazy-uncached", "$input"], "exit": 0, "stdout": "41 6c 69\n41 6c 69\n0 2 0 1\n"}, {"tool": "adapter", "command": ["lazy-validate", "$input"], "exit": 1, "error_code": "invalid_utf8"}]},
