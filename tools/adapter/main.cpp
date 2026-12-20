@@ -910,6 +910,7 @@ int main(int argc, char** argv) {
         return mapped_field(argv[2], *id);
     }
     ReadLimits limits;
+    limits.index_fields = command == "indexed-field";
     CancellationToken cancel;
     if (command == "lazy-cancel-source") {
         limits.context = OperationContext::create({}, cancel);
@@ -957,6 +958,18 @@ int main(int argc, char** argv) {
         const LazyReader lazy(reader);
         const auto problem = lazy.reader().validate_all();
         return problem ? error(*problem) : 0;
+    }
+    if (argc == 4 && id && command == "indexed-field") {
+        const auto selected = reader.field_view(*id);
+        if (const auto* problem = std::get_if<DocumentError>(&selected)) {
+            return error(*problem);
+        }
+        const auto& field = std::get<std::optional<FieldValueView>>(selected);
+        if (!field) {
+            return 3;
+        }
+        hex(field->payload.bytes());
+        return 0;
     }
     if (argc == 3 && command == "lazy-blob-recheck") {
         const LazyReader lazy(reader);

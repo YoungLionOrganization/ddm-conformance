@@ -57,3 +57,11 @@ With a separate CLOCK cache context limited to two materialized bytes,
 the initial three-byte field loads from the source and is cached. The
 second request cannot return a three-byte copy under the cache limit.
 It must report a resource limit without counting a successful hit.
+
+### Indexed field extents
+
+Use the same registry and authoritative field frames with the optional
+in-memory index enabled. Unknown lookup ID 4 and a registered but omitted
+ID 3 are both absent. Duplicate or unknown stored IDs, a short final frame
+and trailing data reject opening even when requesting ID 1. Malformed
+UTF-8 in field 3 is deferred until field 3 is selected.

@@ -155,3 +155,11 @@ with 649 distinct assertions. Warm field copies respect the materialized
 byte cap. Authenticated reads recheck the resolver under default options.
 Next compare indexed field framing with selective validation, including
 late errors and duplicate IDs. All vectors remain candidates.
+
+### StandardDDM field index (6.1.9)
+
+Core `2845af1` passed 371 cases in all three Linux configurations,
+covering 659 distinct assertions. Indexed fields preserve absence and
+selective value validation. A later duplicate, unknown ID, truncation or
+trailing byte prevents an earlier indexed lookup. Next cover streaming
+BYTES fields, including short input and nonseekable output.
