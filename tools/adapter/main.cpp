@@ -928,6 +928,21 @@ int main(int argc, char** argv) {
     if (command == "mapped-field" && id && argc == 4) {
         return mapped_field(argv[2], *id);
     }
+    if (argc == 4 && id && command == "forward-bytes-field") {
+        std::ifstream input(argv[2], std::ios::binary);
+        std::ostringstream output;
+        const auto copied = DocumentReader::read_streamed_bytes_field(
+            input, std::filesystem::file_size(argv[2]), *id, output, {.max_value_bytes = 2});
+        if (const auto* problem = std::get_if<DocumentError>(&copied)) {
+            return error(*problem);
+        }
+        if (!std::get<bool>(copied)) {
+            return 3;
+        }
+        const auto bytes = output.str();
+        hex(std::as_bytes(std::span{bytes}));
+        return 0;
+    }
     ReadLimits limits;
     limits.index_fields = command == "indexed-field";
     if (command == "read-bytes-field") {

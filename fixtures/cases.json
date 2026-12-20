@@ -3,6 +3,9 @@
  "vectors": [
   {"source": "standard-bytes-fields.md", "block": 1, "sha256": "708249b93af05b47883baf802d3b3c93f04368ef9c8a231f5f082198120b97c1", "profile": "StandardDDM", "version": "1.1", "layout": "field root", "authority": "FORMAT-1.1.md#bootstrap-and-feature-envelopes", "review": "candidate",
    "cases": [
+    {"id": "STD-BYTES-FORWARD", "assertions": [{"tool": "adapter", "command": ["forward-bytes-field", "$input", "1"], "exit": 0, "stdout": "00 ff 61 62 63\n"}, {"tool": "adapter", "command": ["forward-bytes-field", "$input", "2"], "exit": 0, "stdout": "\n"}, {"tool": "adapter", "command": ["forward-bytes-field", "$input", "3"], "exit": 3}]},
+    {"id": "STD-BYTES-FORWARD-DUP", "mutations": [{"offset": 40, "before": "02", "after": "01"}], "assertions": [{"tool": "adapter", "command": ["forward-bytes-field", "$input", "1"], "exit": 1, "error_code": "invalid_structure"}]},
+    {"id": "STD-BYTES-FORWARD-LATE", "mutations": [{"offset": 41, "before": "00", "after": "01"}], "assertions": [{"tool": "adapter", "command": ["forward-bytes-field", "$input", "1"], "exit": 1, "error_code": "truncated_input"}]},
     {"id": "STD-BYTES-STREAM", "assertions": [{"tool": "adapter", "command": ["read-bytes-field", "$input", "1"], "exit": 0, "stdout": "00 ff 61 62 63\n"}, {"tool": "adapter", "command": ["read-bytes-field", "$input", "2"], "exit": 0, "stdout": "\n"}, {"tool": "adapter", "command": ["read-bytes-field", "$input", "3"], "exit": 3}]},
     {"id": "STD-BYTES-STREAM-SHORT", "mutations": [{"offset": 39, "before": "630200", "after": ""}], "assertions": [{"tool": "adapter", "command": ["read-bytes-field", "$input", "1"], "exit": 1, "error_code": "truncated_input"}]},
     {"id": "STD-BYTES-WRITE", "assertions": [{"tool": "adapter", "command": ["write-bytes-fields", "$output"], "exit": 0, "output_mutations": []}]},

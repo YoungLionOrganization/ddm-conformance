@@ -18,3 +18,8 @@ zero-length value from absence. The writer receives only declared lengths,
 field metadata and a stream of payload bytes. Short input may produce a
 partial private result which the adapter discards. A 41-byte output cap
 must fail before any output is accepted.
+
+The forward-only reader consumes exactly the declared document length.
+Even when field 1 has already been copied, a duplicate ID at byte 40 or
+a nonzero length at 41 invalidates the operation. The adapter discards
+any copied prefix on failure.
