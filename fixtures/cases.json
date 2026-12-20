@@ -536,6 +536,13 @@
       {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_structure"}
      ]}
    ]},
+  {"source": "schema-capacity.md", "block": 2, "sha256": "c861de12dda64dc8121383dce06d4bce19954300519146858a53eb4220c1ca45", "profile": "SchemaDDM", "version": "1.1", "layout": "capacity slot with overflow", "authority": "FORMAT-1.1.md#schemaddm-capacity-slots-with-overflow-storage", "review": "candidate",
+   "cases": [
+    {"id": "SCH-RELOCATE-COMPACT", "assertions": [{"tool": "adapter", "command": ["replace-schema-string-1", "$input", "$output"], "exit": 0, "output_mutations": [{"offset": 30, "before": "110103000000010403000041424344454647", "after": "0e0002005859010400000044454647"}]}, {"command": ["record", "$output", "0", "2"], "exit": 0, "stdout": "STRING 4 bytes 44 45 46 47\n"}, {"command": ["record", "$output", "1", "1"], "exit": 0, "stdout": "STRING 3 bytes 78 79 7a\n"}]},
+    {"id": "SCH-RELOCATE-GROW", "assertions": [{"tool": "adapter", "command": ["grow-schema-string-1", "$input", "$output"], "exit": 0, "output_mutations": [{"offset": 30, "before": "110103000000010403000041424344454647", "after": "13010500000001040500004c4f4e472144454647"}]}, {"command": ["record", "$output", "0", "2"], "exit": 0, "stdout": "STRING 4 bytes 44 45 46 47\n"}, {"command": ["record", "$output", "1", "1"], "exit": 0, "stdout": "STRING 3 bytes 78 79 7a\n"}]},
+    {"id": "SCH-RELOCATE-LIMIT", "assertions": [{"tool": "adapter", "command": ["grow-schema-short", "$input", "$output"], "exit": 1, "error_code": "resource_limit", "output_absent": true}]},
+    {"id": "SCH-RELOCATE-GAP", "mutations": [{"offset": 38, "before": "03", "after": "04"}], "assertions": [{"tool": "adapter", "command": ["replace-schema-string-1", "$input", "$output"], "exit": 1, "error_code": "invalid_structure", "output_absent": true}]}
+   ]},
   {"source": "schema-capacity.md", "block": 1, "sha256": "464c91be9f7d12d46ebcb96e2f31b0790e17133bd564e11a84bfa86e281d4125", "profile": "SchemaDDM", "version": "1.1", "layout": "capacity slot with overflow", "authority": "FORMAT-1.1.md#schemaddm-capacity-slots-with-overflow-storage", "review": "candidate",
    "cases": [
     {"id": "SCH-CAPACITY-APPEND", "assertions": [

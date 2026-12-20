@@ -749,6 +749,13 @@ int main(int argc, char** argv) {
                       command == "schema-duplicate")) {
         return write_schema_boundary(command, argv[2], argv[3]);
     }
+    if (argc == 4 && (command == "grow-schema-string-1" || command == "grow-schema-short")) {
+        constexpr std::string_view value = "LONG!";
+        const auto data = read_example(argv[2]);
+        return write_example(argv[3], replace_schema_field(data, 0, 1,
+            RecordValueInput{ValueType::string, std::as_bytes(std::span{value})},
+            command == "grow-schema-short" ? 67 : 68));
+    }
     if (argc == 4 && (command == "replace-schema-string-8" || command == "replace-schema-string-1" ||
                       command == "set-schema-uint-7")) {
         const auto data = read_example(argv[2]);

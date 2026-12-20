@@ -19,3 +19,22 @@ SCH-CAPACITY-COMPACT shrinks "ABC" to "XY". The new length equals the
 capacity of two. The frame at 26 becomes 05 00 02 00 58 59 (record
 length, inline kind, payload length, zero offset and two bytes). There
 is no remaining overflow tail.
+
+## Two overflow targets per row
+
+```text
+44 44 4d 00 01 01 02 00 01 01 01 01 01 01 11 00
+00 09 02 01 01 02 01 05 02 01 02 05 02 01
+11 01 03 00 00 00 01 04 03 00 00 41 42 43 44 45 46 47
+11 01 03 00 00 00 01 04 03 00 00 78 79 7a 31 32 33 34
+```
+
+The first length byte at 30 covers two five-byte slots and seven tail
+bytes. The second STRING starts at offset three within each local tail.
+Shrinking ABC to XY moves DEFG to tail offset zero and reduces row 0
+to fourteen bytes. Growing ABC to LONG! moves DEFG to offset five and
+increases the row to nineteen bytes. Row 1 starts at a new file offset
+and must remain byte-identical. The larger document needs 68 bytes.
+
+An offset of four at byte 38 leaves an invalid gap. Replacing the first
+value must reject that input and produce no output.
