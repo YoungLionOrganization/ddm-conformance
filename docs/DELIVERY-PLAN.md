@@ -171,3 +171,15 @@ covering 666 assertions. The new 42-byte vector checks the exact writer
 result, a short source, a short output cap and bounded field copies.
 Next check whole-frame traversal on forward-only inputs and relocation of
 multiple overflow values in a single schema record.
+
+### Forward fields and overflow relocation (6.1.8.2, 7.1.7.3)
+
+At Core `aefb5f6`, the default Linux build passed 383 scenarios. The
+adapter exercises late errors after a forward selection and byte-exact
+relocation of two overflow values without changing the second record.
+The matrix now distinguishes direct reads and writes from edits.
+
+On a busy build host the runner's one-second test override timed out
+ordinary mock commands. With the standard ten-second deadline, only the
+intentional hang timed out. The runner self-tests passed. Next cross-check
+indexed row boundaries and repeat the combined provider audit.

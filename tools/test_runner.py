@@ -188,11 +188,8 @@ def test_runner_behaviors() -> None:
     lint_corpus.run_self_tests()
 
     orig_manifest = run_vectors.MANIFEST
-    orig_timeout = run_vectors.EXECUTION_TIMEOUT
     orig_argv = list(sys.argv)
     try:
-        run_vectors.EXECUTION_TIMEOUT = 1.0
-
         with tempfile.TemporaryDirectory(prefix="ddm-runner-selftest-") as td:
             root = Path(td)
             capabilities = json.dumps(dict.fromkeys(lint_corpus.PROVIDERS, False) | {"openssl": True})
@@ -227,7 +224,9 @@ def test_runner_behaviors() -> None:
                 "if cmd == 'crash':\n"
                 "    sys.exit(139)\n"
                 "if cmd == 'hang':\n"
-                "    time.sleep(5.0); sys.exit(0)\n"
+                # Only this command should exceed the production deadline.
+                # Interpreter startup alone may need over a second on busy hosts.
+                f"    time.sleep({run_vectors.EXECUTION_TIMEOUT * 3}); sys.exit(0)\n"
                 "sys.exit(2)\n",
             )
             mock_adapter = _make_executable(
@@ -419,7 +418,6 @@ def test_runner_behaviors() -> None:
                 assert exc.code != 0
     finally:
         run_vectors.MANIFEST = orig_manifest
-        run_vectors.EXECUTION_TIMEOUT = orig_timeout
         sys.argv = orig_argv
 
 
