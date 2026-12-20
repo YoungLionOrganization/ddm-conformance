@@ -121,6 +121,22 @@ def test_operation_matrix() -> None:
     assert "a&#124;b" in markdown and "NOT_TESTED 2 (0)" in markdown and "PASS 1 (1)" in markdown
     assert "openssl" in markdown and "zstd" not in markdown
 
+    # Direct stream checks include negative branches. An edit does not
+    # demonstrate independent encoding of the whole profile.
+    direct = run_vectors.operation_matrix([{**case, "operations": [
+        op("read-bytes-field"), op("forward-bytes-field"), op("indexed-field", exit_code=1),
+        op("write-bytes-fields"), op("write-bytes-limit", exit_code=1),
+        op("write-bytes-short", exit_code=1), op("grow-schema-string-1"),
+    ]}])[0]["cells"]
+    assert direct["read"]["counts"]["PASS"] == 3 and direct["read"]["expected_nonzero"] == 1
+    assert direct["write"]["counts"]["PASS"] == 3 and direct["write"]["expected_nonzero"] == 2
+    assert direct["other"]["counts"]["PASS"] == 1
+    lazy = run_vectors.operation_matrix([{**case, "profile": "LazyDDM", "operations": [
+        op("lazy-clear"), op("lazy-cancel-source", exit_code=1),
+        op("lazy-blob-recheck", exit_code=1), op("lazy-hit-limit", exit_code=1),
+    ]}])[0]["cells"]
+    assert lazy["read"]["counts"]["PASS"] == 4 and lazy["read"]["expected_nonzero"] == 3
+
 
 def test_utf8_diagnostic() -> None:
     with patch("run_vectors.subprocess.run") as run:
