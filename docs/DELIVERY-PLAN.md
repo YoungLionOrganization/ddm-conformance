@@ -163,3 +163,11 @@ covering 659 distinct assertions. Indexed fields preserve absence and
 selective value validation. A later duplicate, unknown ID, truncation or
 trailing byte prevents an earlier indexed lookup. Next cover streaming
 BYTES fields, including short input and nonseekable output.
+
+### StandardDDM BYTES streams (6.1.8)
+
+Core `8886fec` passed 376 cases across each of the three Linux builds,
+covering 666 assertions. The new 42-byte vector checks the exact writer
+result, a short source, a short output cap and bounded field copies.
+Next check whole-frame traversal on forward-only inputs and relocation of
+multiple overflow values in a single schema record.

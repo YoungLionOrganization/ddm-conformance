@@ -1,6 +1,14 @@
 {"manifest_version": 1,
  "spec_revision": "54794b8c401d15a8049cd33d59e1c215915940d66041fa10e52fe4c601215eaf",
  "vectors": [
+  {"source": "standard-bytes-fields.md", "block": 1, "sha256": "708249b93af05b47883baf802d3b3c93f04368ef9c8a231f5f082198120b97c1", "profile": "StandardDDM", "version": "1.1", "layout": "field root", "authority": "FORMAT-1.1.md#bootstrap-and-feature-envelopes", "review": "candidate",
+   "cases": [
+    {"id": "STD-BYTES-STREAM", "assertions": [{"tool": "adapter", "command": ["read-bytes-field", "$input", "1"], "exit": 0, "stdout": "00 ff 61 62 63\n"}, {"tool": "adapter", "command": ["read-bytes-field", "$input", "2"], "exit": 0, "stdout": "\n"}, {"tool": "adapter", "command": ["read-bytes-field", "$input", "3"], "exit": 3}]},
+    {"id": "STD-BYTES-STREAM-SHORT", "mutations": [{"offset": 39, "before": "630200", "after": ""}], "assertions": [{"tool": "adapter", "command": ["read-bytes-field", "$input", "1"], "exit": 1, "error_code": "truncated_input"}]},
+    {"id": "STD-BYTES-WRITE", "assertions": [{"tool": "adapter", "command": ["write-bytes-fields", "$output"], "exit": 0, "output_mutations": []}]},
+    {"id": "STD-BYTES-WRITE-SHORT", "assertions": [{"tool": "adapter", "command": ["write-bytes-short", "$output"], "exit": 1, "error_code": "truncated_input", "output_absent": true}]},
+    {"id": "STD-BYTES-WRITE-LIMIT", "assertions": [{"tool": "adapter", "command": ["write-bytes-limit", "$output"], "exit": 1, "error_code": "resource_limit", "output_absent": true}]}
+   ]},
   {"source": "standard-field.md", "block": 1, "sha256": "d54a8ea1de85d91fef4804d33976f8bd24c282dc85f999c29ead806919eafce7", "profile": "StandardDDM", "version": "1.0", "layout": "field root", "authority": "BOOTSTRAP-DRAFT.md#bootstrap-and-standardddm-field-root-candidate", "review": "candidate",
    "cases": [
     {"id": "STD-FIELD-001",

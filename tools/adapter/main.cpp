@@ -791,6 +791,25 @@ int main(int argc, char** argv) {
         return 0;
     }
     if (argc == 3) {
+        if (command == "write-bytes-fields" || command == "write-bytes-short" ||
+            command == "write-bytes-limit") {
+            std::string data{"\x00\xff" "abc", 5};
+            if (command == "write-bytes-short") {
+                data.pop_back();
+            }
+            std::istringstream input(data);
+            std::ostringstream output;
+            const std::array fields{StreamedBytesField{1, "data", input, 5},
+                                    StreamedBytesField{2, "empty", input, 0}};
+            const auto problem = write_standard_bytes_fields(fields, output, command == "write-bytes-limit" ? 41 : 42);
+            if (problem) {
+                return command == "write-bytes-limit" && !output.str().empty() ? 2 : error(*problem);
+            }
+            std::ofstream file(argv[2], std::ios::binary);
+            file << output.str();
+            file.close();
+            return file ? 0 : 2;
+        }
         if (command == "write-raw-blob" || command == "write-short-blob") {
             constexpr std::string_view digits = "123456789";
             const auto chunk = BlobChunkInput{std::as_bytes(std::span{digits})};
@@ -911,6 +930,9 @@ int main(int argc, char** argv) {
     }
     ReadLimits limits;
     limits.index_fields = command == "indexed-field";
+    if (command == "read-bytes-field") {
+        limits.max_value_bytes = 2;
+    }
     CancellationToken cancel;
     if (command == "lazy-cancel-source") {
         limits.context = OperationContext::create({}, cancel);
@@ -958,6 +980,19 @@ int main(int argc, char** argv) {
         const LazyReader lazy(reader);
         const auto problem = lazy.reader().validate_all();
         return problem ? error(*problem) : 0;
+    }
+    if (argc == 4 && id && command == "read-bytes-field") {
+        std::ostringstream output;
+        const auto copied = reader.stream_bytes_field(*id, output);
+        if (const auto* problem = std::get_if<DocumentError>(&copied)) {
+            return error(*problem);
+        }
+        if (!std::get<bool>(copied)) {
+            return 3;
+        }
+        const auto bytes = output.str();
+        hex(std::as_bytes(std::span{bytes}));
+        return 0;
     }
     if (argc == 4 && id && command == "indexed-field") {
         const auto selected = reader.field_view(*id);
