@@ -28,3 +28,9 @@ Request the first five bytes with the published test key, then withdraw
 the key and request the same range. The default reader must consult the
 resolver again and report key_unavailable without a cached entry. Without
 OpenSSL the initial read must report provider_unavailable.
+
+LAZY-CHUNK-RECHECK reads the entire chunk at index zero. With the
+provider enabled, only the first call returns the five bytes of proof.
+After withdrawal the second call must return key_unavailable and the
+cache must be empty. With the provider disabled, the first access
+reports provider_unavailable without delivering any bytes.

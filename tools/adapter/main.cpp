@@ -1073,7 +1073,7 @@ int main(int argc, char** argv) {
         };
     }
     bool allow_blob = true;
-    if (command == "lazy-blob-recheck") {
+    if (command == "lazy-blob-recheck" || command == "lazy-chunk-recheck") {
         limits.blob_key = [&](std::uint64_t id) -> std::optional<Aes256Key> {
             return allow_blob && id == 9 ? std::optional{Aes256Key{}} : std::nullopt;
         };
@@ -1126,6 +1126,22 @@ int main(int argc, char** argv) {
         }
         hex(field->payload.bytes());
         return 0;
+    }
+    if (argc == 3 && command == "lazy-chunk-recheck") {
+        const LazyReader lazy(reader);
+        const auto first = lazy.at(0);
+        if (const auto* problem = std::get_if<DocumentError>(&first)) {
+            return problem->code == DocumentErrorCode::provider_unavailable ? error(*problem) : 2;
+        }
+        const auto& item = std::get<std::optional<FieldValue>>(first);
+        if (!item || item->type != ValueType::bytes) {
+            return 2;
+        }
+        hex(item->bytes);
+        allow_blob = false;
+        const auto second = lazy.at(0);
+        const auto* problem = std::get_if<DocumentError>(&second);
+        return problem && lazy.stats().entries == 0 ? error(*problem) : 2;
     }
     if (argc == 3 && command == "lazy-blob-recheck") {
         const LazyReader lazy(reader);

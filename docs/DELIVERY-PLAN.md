@@ -323,3 +323,13 @@ and value bytes. CNT-VISIT-LATE and BLOB-VISIT-LATE require a valid
 prefix and reject the next child or chunk. The complete directory
 includes the opaque optional section. Next test whole-chunk cache
 authorization after key withdrawal.
+
+### Whole-chunk authorization (10.3.3.4)
+
+The local key-withdrawal test failed before the fix at `c20aff6`.
+With that fix, LAZY-CHUNK-RECHECK and LAZY-BLOB-RECHECK exercise the
+whole chunk and range paths independently. Both report key_unavailable
+after withdrawal on the enabled build. The two disabled-provider builds
+return provider_unavailable on the initial read. Three Linux runs passed
+397/397 cases each. Combined coverage reached 701 distinct assertions.
+Next test on-demand section and reference access across reader contexts.
