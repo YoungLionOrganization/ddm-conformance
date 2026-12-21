@@ -143,3 +143,7 @@ FF 00 00 00 00 01 00 01
 The 1.1 StandardDDM profile permits the fixed record sequence body
 described for SchemaDDM above. Changing schema field 6 at byte 25 to
 4 duplicates its ID in the shared descriptor.
+
+CNT-VISIT-SECTIONS opens profiles 1 and 3 in order and reports the
+optional unknown profile 255 as opaque. Replacing the second magic at
+58 with zero must fail after the first callback. Stopping there succeeds.

@@ -314,3 +314,12 @@ covered 691 assertions. STD-VISIT-DUPLICATE and SCH-VISIT-LATE check
 both stopping at a valid prefix and reporting a later error. A failing
 row cannot publish a partial callback. Next exercise map, section and
 verified chunk traversal. All fixtures retain candidate status.
+
+### Map, Container and chunk callbacks (10.3.4.2)
+
+At Core `f901cf9` each Linux build passed 396 cases and the three reports
+covered 699 distinct assertions. STD-VISIT-MAP-PAIR compares both key
+and value bytes. CNT-VISIT-LATE and BLOB-VISIT-LATE require a valid
+prefix and reject the next child or chunk. The complete directory
+includes the opaque optional section. Next test whole-chunk cache
+authorization after key withdrawal.

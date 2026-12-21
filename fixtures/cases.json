@@ -222,6 +222,8 @@
    ]},
   {"source": "map-set.md", "block": 1, "sha256": "c699ced561cff57a2f99f4d775f4e466377aee15b83692989c8300589a25390e", "profile": "StandardDDM", "version": "1.1", "layout": "map and set", "authority": "FORMAT-1.1.md#map-and-set-with-scalar-identities", "review": "candidate",
    "cases": [
+    {"id": "STD-VISIT-MAP", "assertions": [{"tool": "adapter", "command": ["visit-map", "$input"], "exit": 0, "stdout": "0 3 01\n5 41\n"}]},
+    {"id": "STD-VISIT-MAP-PAIR", "mutations": [{"offset": 27, "before": "0701030101050141", "after": "0d02030101050141030102050142"}], "assertions": [{"tool": "adapter", "command": ["visit-map", "$input"], "exit": 0, "stdout": "0 3 01\n5 41\n1 3 02\n5 42\n"}]},
     {"id": "STD-MAP-SET",
      "assertions": [
       {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid StandardDDM field root\n"},
@@ -663,6 +665,8 @@
    ]},
   {"source": "blob-chunks.md", "block": 1, "sha256": "bafc655724de865747ddc4a741e23385bb31d83f4d0b96ed08ac1200fa8d2968", "profile": "BlobDDM", "version": "1.1", "layout": "raw chunks", "authority": "FORMAT-1.1.md#chunked-blobddm", "review": "candidate",
    "cases": [
+    {"id": "BLOB-VISIT-CHUNKS", "assertions": [{"tool": "adapter", "command": ["visit-chunks", "$input"], "exit": 0, "stdout": "0 31 32 33 34 35 36 37 38 39\n1 31 32 33 34 35 36 37 38 39\n"}]},
+    {"id": "BLOB-VISIT-LATE", "mutations": [{"offset": 50, "before": "39", "after": "00"}], "assertions": [{"tool": "adapter", "command": ["first-chunk", "$input"], "exit": 0, "stdout": "0 31 32 33 34 35 36 37 38 39\n"}, {"tool": "adapter", "command": ["visit-chunks", "$input"], "exit": 1, "stdout": "0 31 32 33 34 35 36 37 38 39\n", "error_code": "integrity_failure"}]},
     {"id": "BLOB-COUNT-OVERFLOW", "mutations": [], "assertions": [{"tool": "adapter", "command": ["blob-chunks-count-overflow", "$input", "$output"], "exit": 1, "output_absent": true, "error_code": "resource_limit"}]},
     {"id": "BLOB-MIXED-KEEP", "mutations": [{"offset": 19, "before": "000909839206e3313233343536373839000909839206e3313233343536373839", "after": "0112093bcb790d28b52ffd2009490000313233343536373839000909839206e3313233343536373839"}], "assertions": [{"tool": "adapter", "command": ["blob-chunks-replace", "$input", "$output"], "exit": 0, "output_mutations": [{"offset": 19, "before": "0112093bcb790d28b52ffd2009490000313233343536373839000909839206e3313233343536373839", "after": "0112093bcb790d28b52ffd20094900003132333435363738390003034dfe519b58595a"}], "when": {"zstd": true}}, {"tool": "adapter", "command": ["blob-chunks-replace", "$input", "$output"], "exit": 1, "output_absent": true, "error_code": "provider_unavailable", "when": {"zstd": false}}]},
     {"id": "BLOB-MIXED-REPLACE", "mutations": [{"offset": 19, "before": "000909839206e3313233343536373839000909839206e3313233343536373839", "after": "000909839206e33132333435363738390112093bcb790d28b52ffd2009490000313233343536373839"}], "assertions": [{"tool": "adapter", "command": ["blob-chunks-replace", "$input", "$output"], "exit": 0, "output_mutations": [{"offset": 19, "before": "000909839206e33132333435363738390112093bcb790d28b52ffd2009490000313233343536373839", "after": "000909839206e33132333435363738390003034dfe519b58595a"}], "when": {"zstd": true}}, {"tool": "adapter", "command": ["blob-chunks-replace", "$input", "$output"], "exit": 1, "output_absent": true, "error_code": "provider_unavailable", "when": {"zstd": false}}]},
@@ -963,6 +967,8 @@
    ]},
   {"source": "complete-layouts.md", "block": 8, "sha256": "f2826aaa1d5fdf0535a00d3c7193603272179b1b693833f5efd15e022b387e6c", "profile": "ContainerDDM", "version": "1.0", "layout": "mixed profile directory", "authority": "BOOTSTRAP-DRAFT.md#mixed-profile-containerddm-candidate", "review": "candidate",
    "cases": [
+    {"id": "CNT-VISIT-SECTIONS", "assertions": [{"tool": "adapter", "command": ["visit-sections", "$input"], "exit": 0, "stdout": "1 1 1\n2 3 3\n3 255 opaque\n"}]},
+    {"id": "CNT-VISIT-LATE", "mutations": [{"offset": 58, "before": "44", "after": "00"}], "assertions": [{"tool": "adapter", "command": ["first-section", "$input"], "exit": 0, "stdout": "1 1 1\n"}, {"tool": "adapter", "command": ["visit-sections", "$input"], "exit": 1, "stdout": "1 1 1\n", "error_code": "invalid_magic"}]},
     {"id": "CNT-MIXED",
      "assertions": [
       {"command": ["validate", "$input"], "exit": 0, "stdout": "Valid ContainerDDM section root\n"},

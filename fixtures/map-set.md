@@ -12,3 +12,7 @@ UINT(1) and UINT(256). The last two bytes are the little-endian
 encoding of 256. Replacing them with `01 00` encodes another UINT(1).
 That successor must be rejected as a duplicate even though the element
 has a different physical width.
+
+STD-VISIT-MAP-PAIR adds UINT(2) to STRING("B") in the same map.
+The extra six bytes increase the length at byte 27 from 7 to 13.
+The entry count at 28 becomes two. The set remains unchanged.

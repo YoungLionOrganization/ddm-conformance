@@ -73,3 +73,7 @@ Without the provider these operations must leave no output.
 Appending 254 one-byte raw chunks to the original pair would require a
 count of 256. The one-byte count width cannot grow during this operation.
 Expect a resource limit before publication.
+
+BLOB-VISIT-CHUNKS delivers the two nine-byte plaintext chunks in order.
+Replacing byte 50 with zero must suppress the second callback and report
+a checksum failure unless the caller stopped after chunk zero.

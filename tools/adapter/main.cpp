@@ -689,6 +689,50 @@ int main(int argc, char** argv) {
         }
         return 0;
     }
+    if (argc == 3 && (command == "visit-map" || command == "visit-sections" ||
+                      command == "first-section" || command == "visit-chunks" || command == "first-chunk")) {
+        const auto opened = DocumentReader::open_file(argv[2]);
+        if (const auto* problem = std::get_if<DocumentError>(&opened)) {
+            return error(*problem);
+        }
+        const auto& reader = std::get<DocumentReader>(opened);
+        if (command == "visit-map") {
+            const auto field = reader.field(1);
+            if (const auto* problem = std::get_if<DocumentError>(&field)) {
+                return error(*problem);
+            }
+            const auto& value = std::get<std::optional<FieldValue>>(field);
+            if (!value || value->type != ValueType::map) {
+                return 2;
+            }
+            const auto problem = reader.visit_map({value->type, value->bytes}, [](auto index, const auto& pair) {
+                std::cout << std::dec << index << ' ' << static_cast<unsigned>(pair.key.type) << ' ';
+                hex(pair.key.bytes);
+                std::cout << std::dec << static_cast<unsigned>(pair.value.type) << ' ';
+                hex(pair.value.bytes);
+                return true;
+            });
+            return problem ? error(*problem) : 0;
+        }
+        if (command == "first-section" || command == "visit-sections") {
+            const auto problem = reader.visit_sections([&](const SectionInfo& entry, const DocumentReader* child) {
+                std::cout << entry.id << ' ' << entry.profile << ' ';
+                if (child) {
+                    std::cout << static_cast<unsigned>(child->profile()) << '\n';
+                } else {
+                    std::cout << "opaque\n";
+                }
+                return command == "visit-sections";
+            });
+            return problem ? error(*problem) : 0;
+        }
+        const auto problem = reader.visit_blob_chunks([&](auto index, auto bytes) {
+            std::cout << std::dec << index << ' ';
+            hex(bytes);
+            return command == "visit-chunks";
+        });
+        return problem ? error(*problem) : 0;
+    }
     if (argc == 3 && (command == "visit-fields" || command == "visit-rows" ||
                       command == "first-field" || command == "first-row")) {
         const auto opened = DocumentReader::open_file(argv[2]);
