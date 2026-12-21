@@ -397,6 +397,28 @@ def probe_providers(executable, expected):
     return actual
 
 
+def check_destinations(paths, inputs):
+    protected = {path.resolve() for path in inputs if path is not None}
+    for path in paths:
+        if path is None:
+            continue
+        if path.is_symlink() or (path.exists() and not path.is_file()):
+            raise ValueError(f"expected a regular output path: {path}")
+        target = path.resolve()
+        if not target.parent.is_dir() or target in protected:
+            raise ValueError(f"missing output directory or conflicting path: {path}")
+        if target.exists() and any(other.exists() and target.samefile(other) for other in protected):
+            raise ValueError(f"output aliases another file: {path}")
+        protected.add(target)
+
+
+def write_result(path, content):
+    with tempfile.TemporaryDirectory(dir=path.parent) as folder:
+        staged = Path(folder) / "result"
+        staged.write_bytes(content.encode("utf-8"))
+        staged.replace(path)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cli", type=Path, required=True, help="path to ddm-inspect")
@@ -420,6 +442,12 @@ def main():
     executables = {"cli": cli, "adapter": adapter}
     try:
         manifest, manifest_digest, cases = load_cases()
+        sources = {MANIFEST, cli, adapter, Path(__file__), Path(lint_corpus.__file__)}
+        for vector in manifest["vectors"]:
+            sources.add(MANIFEST.parent / vector["source"])
+            for case in vector["cases"]:
+                sources.update(MANIFEST.parent / ref["source"] for ref in case.get("inputs", {}).values())
+        check_destinations((args.report, args.matrix), sources)
         adapter_digest = digest(adapter.read_bytes()) if adapter is not None else None
         executable_digest = digest(cli.read_bytes())
     except (OSError, ValueError, KeyError, IndexError) as error:
@@ -446,7 +474,7 @@ def main():
     print(" | ".join(f"{status}: {count}" for status, count in summary.items()))
     matrix = operation_matrix(results)
     if args.matrix is not None:
-        args.matrix.write_text(render_matrix(matrix, providers), encoding="utf-8")
+        write_result(args.matrix, render_matrix(matrix, providers))
     if args.report is not None:
         report = {"report_version": 1, "manifest_sha256": manifest_digest, "cli": str(cli),
                   "spec_revision": manifest["spec_revision"], "providers": providers,
@@ -460,7 +488,7 @@ def main():
                   "validator_sha256": validator_digest(),
                   "coverage": coverage_rows(results), "operation_matrix": matrix,
                   "invocation": sys.argv, "summary": summary, "cases": results}
-        args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        write_result(args.report, json.dumps(report, indent=2) + "\n")
     return 1 if summary["FAIL"] or summary["ERROR"] else 0
 
 

@@ -11,6 +11,7 @@ import hashlib
 from io import BytesIO
 import itertools
 import json
+import os
 from pathlib import Path
 import shutil
 import stat
@@ -223,6 +224,40 @@ def test_bounded_capture() -> None:
         assert bad["status"] == "ERROR"
 
 
+def test_report_destinations() -> None:
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder)
+        source = root / "fixture.md"
+        source.write_bytes(b"fixture")
+        alias = root / "alias"
+        os.link(source, alias)
+        report = root / "report.json"
+        matrix = root / "matrix.md"
+        invalid = [(source, None), (None, alias), (report, report), (root, None)]
+        if sys.platform != "win32":
+            linked = root / "linked"
+            linked.symlink_to("missing")
+            invalid.append((linked, None))
+        for pair in invalid:
+            try:
+                run_vectors.check_destinations(pair, [source, None])
+            except ValueError:
+                continue
+            raise AssertionError(f"accepted unsafe report paths {pair}")
+        report.write_bytes(b"prior")
+        run_vectors.check_destinations((report, matrix), [source])
+        with patch.object(Path, "replace", side_effect=OSError("publication failed")):
+            try:
+                run_vectors.write_result(report, "partial")
+            except OSError:
+                pass
+            else:
+                raise AssertionError("missed report publication failure")
+        assert report.read_bytes() == b"prior"
+        run_vectors.write_result(report, "new")
+        assert report.read_bytes() == b"new" and source.read_bytes() == b"fixture"
+
+
 def test_bounded_output() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         source = Path(tmp) / "input"
@@ -383,11 +418,15 @@ def test_runner_behaviors() -> None:
                 ],
             }])
             report_path = root / "pass-report.json"
+            matrix_path = root / "pass-matrix.md"
             run_vectors.MANIFEST = mpath
             sys.argv = ["run_vectors.py", "--cli", str(mock_cli), "--adapter", str(mock_adapter),
-                        "--verify-providers", "--openssl", "--implementation-revision", "mockrev", "--report", str(report_path)]
+                        "--verify-providers", "--openssl", "--implementation-revision", "mockrev",
+                        "--matrix", str(matrix_path), "--report", str(report_path)]
             assert run_vectors.main() == 0
             report = json.loads(report_path.read_text(encoding="utf-8"))
+            assert matrix_path.read_text(encoding="utf-8") == run_vectors.render_matrix(
+                report["operation_matrix"], report["providers"])
             assert report["summary"] == {"PASS": 2, "FAIL": 0, "ERROR": 0, "NOT_TESTED": 0}
             assert audit_coverage.audit(report) == {("PASS-CLI", 0), ("PASS-CLI", 1),
                                                       ("PASS-CONDITIONAL-ADAPTER", 0)}
@@ -552,6 +591,7 @@ def main() -> int:
     test_operation_matrix()
     test_utf8_diagnostic()
     test_bounded_capture()
+    test_report_destinations()
     test_bounded_output()
     test_audited_rejection()
     test_provider_probe()

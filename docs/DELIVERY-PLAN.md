@@ -279,3 +279,15 @@ Probe and operation capture now share one deadline and separate stream
 limits. Tests cover exact capacity on both pipes, either stream one byte
 over, invalid UTF-8, timeout and altered report limits. Next cover
 descendant cleanup, temporary storage limits and process memory isolation.
+
+### Safe report destinations (3.1.10)
+
+Before launching either tool the runner checks the matrix and JSON paths
+against each other, both executables, the validator, runner, manifest
+and primary and auxiliary sources. Each result is staged separately in
+the target directory. Tests cover hard links, dangling links, duplicate
+paths, failed replacement and an actual rendered matrix. The linter
+also rejects symbolic manifest and fixture files, including aliases
+inside the same directory, and requires an ID on each untested case.
+Next verify command identity across a full run and test descendant
+cleanup on resource errors.

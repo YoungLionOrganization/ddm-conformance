@@ -71,7 +71,9 @@ def _read_hex_source(fixtures_dir: Path, ref: dict, context: str) -> bytes:
     _require("/" not in source_name and "\\" not in source_name and "\0" not in source_name
              and ":" not in source_name, f"{context}: source path escapes fixtures dir or is not a file name")
     base_dir = fixtures_dir.resolve()
-    target = (fixtures_dir / source_name).resolve()
+    source = fixtures_dir / source_name
+    _require(not source.is_symlink(), f"{context}: symbolic fixture source {source_name!r}")
+    target = source.resolve()
     _require(target.parent == base_dir and target.suffix == ".md",
              f"{context}: source path {source_name!r} escapes fixtures dir or lacks .md suffix")
     _require(target.is_file(), f"{context}: source file does not exist: {source_name}")
@@ -178,6 +180,7 @@ def _validate_expectations(assertion: dict, context: str) -> None:
 def load_manifest(manifest_path: Path):
     """Return the checked manifest, its exact digest, bound cases and lint counts."""
     bound = []
+    _require(not manifest_path.is_symlink(), "symbolic manifest path")
     _require(manifest_path.is_file(), f"manifest not found: {manifest_path}")
     try:
         raw = manifest_path.read_bytes()
@@ -206,11 +209,10 @@ def load_manifest(manifest_path: Path):
     for nt_idx, entry in enumerate(not_tested):
         _require(isinstance(entry, dict), f"not_tested[{nt_idx}] must be an object")
         nt_id = entry.get("id")
-        if nt_id is not None:
-            _require(isinstance(nt_id, str) and CASE_ID_RE.fullmatch(nt_id) is not None,
-                     f"invalid not_tested id {nt_id!r}")
-            _require(nt_id not in case_ids, f"duplicate id across corpus: {nt_id!r}")
-            case_ids.add(nt_id)
+        _require(isinstance(nt_id, str) and CASE_ID_RE.fullmatch(nt_id) is not None,
+                 f"invalid not_tested id {nt_id!r}")
+        _require(nt_id not in case_ids, f"duplicate id across corpus: {nt_id!r}")
+        case_ids.add(nt_id)
 
     total_assertions = 0
     for v_idx, vector in enumerate(vectors):
@@ -404,6 +406,17 @@ def run_self_tests() -> None:
                 target = vector if section == "vector" else vector["cases"][0]
                 target.update(changes)
             _expect_failure(make_env(base / f"section-{index}", change_section), reason, reason)
+        _expect_failure(make_env(base / "missing-id", lambda _f, doc: doc["not_tested"].append({})),
+                        "invalid not_tested id", "unidentified exclusion")
+        if sys.platform != "win32":
+            linked = make_env(base / "linked", lambda _f, _d: None)
+            alias = linked.with_name("alias.json")
+            alias.symlink_to(linked.name)
+            _expect_failure(alias, "symbolic manifest", "linked manifest")
+            source = linked.with_name("sample.md")
+            source.rename(linked.with_name("actual.md"))
+            source.symlink_to("actual.md")
+            _expect_failure(linked, "symbolic fixture", "linked source in same folder")
         duplicate = make_env(base / "duplicate", lambda _f, _d: None)
         duplicate.write_text('{"exit":0,"exit":1}', encoding="utf-8")
         _expect_failure(duplicate, "duplicate JSON key", "duplicate key")
