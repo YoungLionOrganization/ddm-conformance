@@ -240,3 +240,11 @@ index digest and length with the validated corpus. It checks repeatability,
 refusal to overwrite, truncation, extension and same-size corruption.
 Next check reproducibility on independent hosts. Exported inputs remain
 candidates and no release has been published.
+
+### Portable input packages (2.1.9, 14.1.8)
+
+Linux computes the archive digest with sha256sum after verification.
+Windows and macOS build their own packages and compare to that value.
+Git checks out the manifest and Python sources with LF endings on all
+three platforms. These jobs compare fixture artifacts, not Core behavior.
+Next compare the observed CI digests before closing the export task.

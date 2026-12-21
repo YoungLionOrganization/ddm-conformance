@@ -12,6 +12,8 @@ jobs:
   checks:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      inputs_digest: ${{ steps.package.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -22,3 +24,35 @@ jobs:
         run: python3 tools/lint_corpus.py --self-test
       - name: Test runner with mock executables
         run: python3 -B tools/test_runner.py
+      - name: Export and verify candidate inputs
+        id: package
+        run: |
+          python3 -B tools/export_inputs.py inputs.zip
+          python3 -B tools/export_inputs.py --verify inputs.zip
+          echo "sha256=$(sha256sum inputs.zip | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+  portable-inputs:
+    needs: checks
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Compare candidate package against Linux
+        shell: bash
+        env:
+          EXPECTED: ${{ needs.checks.outputs.inputs_digest }}
+        run: |
+          interpreter=python3
+          if [[ "$RUNNER_OS" == Windows ]]; then interpreter=python; fi
+          "$interpreter" -B tools/export_inputs.py inputs.zip
+          "$interpreter" -B tools/export_inputs.py --verify inputs.zip
+          "$interpreter" -c 'import hashlib, os, pathlib, sys
+          actual = hashlib.sha256(pathlib.Path("inputs.zip").read_bytes()).hexdigest()
+          if actual != os.environ["EXPECTED"]:
+              sys.exit(f"input package mismatch: {actual}")'
