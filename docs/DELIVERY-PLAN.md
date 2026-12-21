@@ -209,3 +209,15 @@ provider predicates, conflicting diagnostics and invalid output checks.
 It checks authenticated writer expectations against the declared chunk
 sizes before execution. Negative tests use synthetic manifests only.
 Next cover unknown fields on vectors, cases and mutation records.
+
+### Vector and case schema (2.1.5)
+
+The v1 linter now requires the runner's four manifest fields, known
+profile and version names, exact vector and auxiliary keys, and rejects
+unknown case fields. Fixture sources must be single file names. New
+negative tests also cover the existing exact mutation-key check.
+
+The first two-frame size test at `91faa7c` expected 171 bytes. The
+correct bound is 57 + 2 × 49 + 8 = 163 bytes. Commit `4716049`
+corrected the test without changing the reader. Next align direct
+runner validation with the manifest linter.

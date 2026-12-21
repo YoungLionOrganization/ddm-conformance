@@ -23,6 +23,8 @@ PLACEHOLDER_MARKER_RE = re.compile(r"\b(?:TODO|TBD|FIXME|XXX|PLACEHOLDER)\b", re
 
 PROVIDERS = ("openssl", "zstd", "lz4", "deflate")
 ALLOWED_TOOLS = {"cli", "adapter"}
+PROFILES = {"StandardDDM", "SchemaDDM", "PackedDDM", "ContainerDDM", "BlobDDM",
+            "LazyDDM", "MappedDDM", "DeltaDDM", "ImmutableDDM"}
 ALLOWED_REVIEWS = {"candidate", "approved"}
 ALLOWED_EXITS = {0, 1, 2, 3}
 ERROR_CODES = {
@@ -66,6 +68,8 @@ def _read_hex_source(fixtures_dir: Path, ref: dict, context: str) -> bytes:
     _require(isinstance(source_name, str) and bool(source_name), f"{context}: invalid source string")
     _require(not PLACEHOLDER_MARKER_RE.search(source_name), f"{context}: placeholder marker in source {source_name!r}")
 
+    _require("/" not in source_name and "\\" not in source_name and "\0" not in source_name
+             and ":" not in source_name, f"{context}: source path escapes fixtures dir or is not a file name")
     base_dir = fixtures_dir.resolve()
     target = (fixtures_dir / source_name).resolve()
     _require(target.parent == base_dir and target.suffix == ".md",
@@ -180,8 +184,7 @@ def lint_manifest(manifest_path: Path = DEFAULT_MANIFEST) -> dict:
 
     _require(isinstance(manifest, dict), "manifest root must be JSON object")
     allowed_top = {"manifest_version", "spec_revision", "vectors", "not_tested"}
-    _require(set(manifest.keys()).issuperset({"manifest_version", "spec_revision", "vectors"}) and
-             set(manifest.keys()).issubset(allowed_top),
+    _require(set(manifest) == allowed_top,
              f"unexpected top-level manifest keys: {sorted(manifest.keys())}")
     ver = manifest["manifest_version"]
     _require(isinstance(ver, int) and not isinstance(ver, bool) and ver == 1,
@@ -213,10 +216,13 @@ def lint_manifest(manifest_path: Path = DEFAULT_MANIFEST) -> dict:
         required_vec = {"source", "block", "sha256", "profile", "version", "layout", "authority", "review", "cases"}
         _require(required_vec.issubset(vector.keys()),
                  f"{vctx}: missing keys {sorted(required_vec - set(vector.keys()))}")
+        _require(set(vector) == required_vec, f"{vctx}: unknown vector keys {sorted(set(vector) - required_vec)}")
         for key in ("profile", "version", "layout", "authority", "review"):
             val = vector[key]
             _require(isinstance(val, str) and bool(val.strip()), f"{vctx}.{key}: must be non-empty string")
             _require(not PLACEHOLDER_MARKER_RE.search(val), f"{vctx}.{key}: placeholder marker in {val!r}")
+        _require(vector["profile"] in PROFILES, f"{vctx}: unknown profile")
+        _require(vector["version"] in {"1.0", "1.1"}, f"{vctx}: unsupported wire version")
         _require(vector["review"] in ALLOWED_REVIEWS,
                  f"{vctx}.review: must be one of {sorted(ALLOWED_REVIEWS)}, got {vector['review']!r}")
 
@@ -228,6 +234,10 @@ def lint_manifest(manifest_path: Path = DEFAULT_MANIFEST) -> dict:
             cctx = f"{vctx}.cases[{c_idx}]"
             _require(isinstance(case, dict) and "id" in case and "assertions" in case,
                      f"{cctx}: case requires 'id' and 'assertions'")
+            allowed_case = {"id", "profile", "mutations", "inputs", "assertions"}
+            _require(set(case) <= allowed_case, f"{cctx}: unknown case keys {sorted(set(case) - allowed_case)}")
+            profile = case.get("profile", vector["profile"])
+            _require(isinstance(profile, str) and profile in PROFILES, f"{cctx}: unknown case profile")
             cid = case["id"]
             _require(isinstance(cid, str) and CASE_ID_RE.fullmatch(cid) is not None,
                      f"{cctx}: invalid case id {cid!r}")
@@ -244,6 +254,8 @@ def lint_manifest(manifest_path: Path = DEFAULT_MANIFEST) -> dict:
                 _require(isinstance(in_name, str) and in_name not in ("input", "output") and
                          INPUT_NAME_RE.fullmatch(in_name) is not None,
                          f"{cctx}({cid}): invalid auxiliary input name {in_name!r}")
+                _require(isinstance(in_ref, dict) and set(in_ref) == {"source", "block", "sha256"},
+                         f"{cctx}: invalid auxiliary reference {in_name!r}")
                 file_blobs[f"${in_name}"] = _read_hex_source(fixtures_dir, in_ref, f"{cctx}({cid}).inputs[{in_name!r}]")
 
             _validate_provider_matrix(case["assertions"], f"{cctx}({cid})")
@@ -366,6 +378,23 @@ def run_self_tests() -> None:
                         "unbound command placeholder", "unbound placeholder")
         _expect_failure(make_env(base / "rev", lambda _f, d: d["vectors"][0].__setitem__("review", "draft")),
                         "review", "invalid review state")
+        for index, (section, changes, reason) in enumerate((
+            ("vector", {"extra": None}, "unknown vector keys"),
+            ("vector", {"profile": "StandrdDDM"}, "unknown profile"),
+            ("vector", {"version": "1.10"}, "unsupported wire version"),
+            ("vector", {"source": "./sample.md"}, "escapes fixtures dir"),
+            ("case", {"mutation": []}, "unknown case keys"),
+            ("case", {"profile": []}, "unknown case profile"),
+            ("case", {"inputs": {"aux": {"source": "sample.md", "block": 1, "sha256": sample_sha,
+                                         "extra": 1}}}, "invalid auxiliary reference"),
+            ("case", {"mutations": [{"offset": 0, "before": "44", "after": "45", "extra": 0}]},
+             "unexpected mutation keys"),
+        )):
+            def change_section(_fixtures, doc):
+                vector = doc["vectors"][0]
+                target = vector if section == "vector" else vector["cases"][0]
+                target.update(changes)
+            _expect_failure(make_env(base / f"section-{index}", change_section), reason, reason)
         duplicate = make_env(base / "duplicate", lambda _f, _d: None)
         duplicate.write_text('{"exit":0,"exit":1}', encoding="utf-8")
         _expect_failure(duplicate, "duplicate JSON key", "duplicate key")
