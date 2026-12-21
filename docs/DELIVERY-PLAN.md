@@ -221,3 +221,13 @@ The first two-frame size test at `91faa7c` expected 171 bytes. The
 correct bound is 57 + 2 × 49 + 8 = 163 bytes. Commit `4716049`
 corrected the test without changing the reader. Next align direct
 runner validation with the manifest linter.
+
+### Shared manifest loading (2.1.5, 14.1.2)
+
+The runner and auditor now consume the linter's checked case bytes and
+auxiliary files. The manifest digest covers the same bytes that were
+parsed. Reports also identify the validator by SHA-256. Audit tests
+drop or alter this digest. The incomplete provider test now requires a
+load error instead of an execution report with an empty operation list.
+Next verify all installed adapters with this runner and retain the
+matching tool revision for each historical report.

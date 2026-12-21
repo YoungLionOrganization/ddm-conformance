@@ -326,6 +326,8 @@ def test_runner_behaviors() -> None:
                 lambda r: r.pop("coverage"),
                 lambda r: r.pop("operation_matrix"),
                 lambda r: r.pop("runner_sha256"),
+                lambda r: r.pop("validator_sha256"),
+                lambda r: r.update(validator_sha256="0" * 64),
                 lambda r: r.update(runner_sha256="0" * 64),
                 lambda r: r.pop("execution_timeout_seconds"),
                 lambda r: r.update(execution_timeout_seconds=run_vectors.EXECUTION_TIMEOUT + 1),
@@ -421,10 +423,6 @@ def test_runner_behaviors() -> None:
                         "id": "ERR-HANG",
                         "assertions": [{"command": ["hang"], "exit": 0}],
                     },
-                    {
-                        "id": "ERR-NO-MATCHING-WHEN",
-                        "assertions": [{"command": ["ok"], "exit": 0, "when": {"openssl": True}}],
-                    },
                 ],
             }])
             run_vectors.MANIFEST = mfail
@@ -435,7 +433,7 @@ def test_runner_behaviors() -> None:
             assert rep_f["coverage"][0]["cases"] == rep_f["summary"]
             assert rep_f["coverage"][0]["operations"]["FAIL"] == 4
             assert rep_f["coverage"][0]["operations"]["ERROR"] == 2
-            assert rep_f["coverage"][0]["excluded_assertions"] == 1
+            assert rep_f["coverage"][0]["excluded_assertions"] == 0
             by_id = {c["id"]: c for c in rep_f["cases"]}
             assert by_id["FAIL-WRONG-DIGEST"]["status"] == "FAIL"
             assert by_id["FAIL-WRONG-DIGEST"]["operations"][0]["observed"]["first_different_byte"] == 0
@@ -446,7 +444,17 @@ def test_runner_behaviors() -> None:
             assert by_id["ERR-CRASH"]["status"] == "ERROR"
             assert by_id["ERR-HANG"]["status"] == "ERROR"
             assert "timed out" in by_id["ERR-HANG"]["operations"][0]["error"]
-            assert by_id["ERR-NO-MATCHING-WHEN"]["status"] == "ERROR"
+            # Reject incomplete provider branches during loading, before any command runs.
+            incomplete = {"id": "ERR-NO-MATCHING-WHEN",
+                          "assertions": [{"command": ["ok"], "exit": 0, "when": {"openssl": True}}]}
+            invalid, _, _ = _setup_fixture_env(root / "no_matching", [{"cases": [incomplete]}])
+            run_vectors.MANIFEST = invalid
+            try:
+                run_vectors.load_cases()
+            except lint_corpus.CorpusLintError as error:
+                assert "zero assertions apply" in str(error)
+            else:
+                raise AssertionError("loaded incomplete provider branches")
 
             # 4. Real corrupt manifest digest triggers SystemExit(2) from parser.error:
             (root / "pass_suite" / "fixtures" / "sample.md").write_text(

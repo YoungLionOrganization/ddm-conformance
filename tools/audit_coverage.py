@@ -50,6 +50,7 @@ def audit(report):
             and report["spec_revision"] == manifest["spec_revision"], "report or corpus revision mismatch")
     require(report.get("runner_sha256") == run_vectors.digest(Path(run_vectors.__file__).read_bytes()),
             "runner digest mismatch")
+    require(report.get("validator_sha256") == run_vectors.validator_digest(), "validator digest mismatch")
     require(same_json(report.get("execution_timeout_seconds"), run_vectors.EXECUTION_TIMEOUT),
             "execution timeout mismatch")
     require(not manifest["not_tested"], "manifest contains untested cases")

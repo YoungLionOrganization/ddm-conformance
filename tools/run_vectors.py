@@ -14,10 +14,11 @@ import subprocess
 import sys
 import tempfile
 
+import lint_corpus
+
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "fixtures" / "cases.json"
-HEX_BLOCK = re.compile(r"^```text\s*\n(.*?)^```\s*$", re.MULTILINE | re.DOTALL)
 DIAGNOSTIC = re.compile(r"([a-z][a-z0-9_]*) at byte [0-9]+(?: in field [0-9]+)?\n")
 
 
@@ -26,53 +27,16 @@ def digest(data):
 
 
 def mutate(data, changes):
-    for change in changes:
-        offset = change["offset"]
-        before = bytes.fromhex(change["before"])
-        end = offset + len(before)
-        if not 0 <= offset <= end <= len(data) or data[offset:end] != before:
-            raise ValueError(f"mutation at byte {offset} does not match the original bytes")
-        data = data[:offset] + bytes.fromhex(change["after"]) + data[end:]
-    return data
-
-
-def read_vector(vector):
-    path = MANIFEST.parent / vector["source"]
-    if path.parent != MANIFEST.parent or path.suffix != ".md":
-        raise ValueError(f"invalid vector source {path}")
-    block = vector["block"]
-    blocks = HEX_BLOCK.findall(path.read_text(encoding="utf-8"))
-    if not 1 <= block <= len(blocks):
-        raise ValueError(f"no hex block {block} in {vector['source']}")
-    data = bytes.fromhex(blocks[block - 1])
-    if digest(data) != vector["sha256"]:
-        raise ValueError(f"fixture digest mismatch for {vector['source']} block {block}")
-    return data
+    return lint_corpus.apply_mutations(data, changes, "output")
 
 
 def load_cases():
-    raw = MANIFEST.read_bytes()
-    manifest = json.loads(raw)
-    if manifest["manifest_version"] != 1:
-        raise ValueError("unsupported manifest version")
-    cases = []
-    identities = set()
-    for vector in manifest["vectors"]:
-        data = read_vector(vector)
-        for case in vector["cases"]:
-            identity = case["id"]
-            if not re.fullmatch(r"[A-Z0-9][A-Z0-9_-]*", identity):
-                raise ValueError(f"invalid case ID {identity!r}")
-            if identity in identities:
-                raise ValueError(f"duplicate case {identity}")
-            identities.add(identity)
-            inputs = {}
-            for name, source in case.get("inputs", {}).items():
-                if name in ("input", "output") or not re.fullmatch(r"[a-z][a-z0-9_]*", name):
-                    raise ValueError(f"invalid auxiliary input name {name!r}")
-                inputs[name] = read_vector(source)
-            cases.append((vector, case, mutate(data, case.get("mutations", [])), inputs))
-    return manifest, digest(raw), cases
+    manifest, checksum, cases, _ = lint_corpus.load_manifest(MANIFEST)
+    return manifest, checksum, cases
+
+
+def validator_digest():
+    return digest(Path(lint_corpus.__file__).read_bytes())
 
 
 def verify_authenticated_stream(data, expected):
@@ -436,6 +400,7 @@ def main():
                   "platform": platform.platform(),
                   "execution_timeout_seconds": EXECUTION_TIMEOUT,
                   "runner_sha256": digest(Path(__file__).read_bytes()),
+                  "validator_sha256": validator_digest(),
                   "coverage": coverage_rows(results), "operation_matrix": matrix,
                   "invocation": sys.argv, "summary": summary, "cases": results}
         args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

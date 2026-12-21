@@ -95,7 +95,7 @@ def _read_hex_source(fixtures_dir: Path, ref: dict, context: str) -> bytes:
     return raw
 
 
-def _apply_mutations(data: bytes, mutations: list, context: str) -> bytes:
+def apply_mutations(data: bytes, mutations: list, context: str) -> bytes:
     _require(isinstance(mutations, list), f"{context}: mutations must be a list")
     cur = data
     for idx, change in enumerate(mutations):
@@ -175,10 +175,13 @@ def _validate_expectations(assertion: dict, context: str) -> None:
                      f"{context}: invalid stream {name}")
 
 
-def lint_manifest(manifest_path: Path = DEFAULT_MANIFEST) -> dict:
+def load_manifest(manifest_path: Path):
+    """Return the checked manifest, its exact digest, bound cases and lint counts."""
+    bound = []
     _require(manifest_path.is_file(), f"manifest not found: {manifest_path}")
     try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"), object_pairs_hook=_unique_keys)
+        raw = manifest_path.read_bytes()
+        manifest = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_keys)
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise CorpusLintError(f"failed parsing manifest JSON: {exc}") from exc
 
@@ -245,7 +248,7 @@ def lint_manifest(manifest_path: Path = DEFAULT_MANIFEST) -> dict:
             _require(cid not in case_ids, f"duplicate case ID {cid!r}")
             case_ids.add(cid)
 
-            case_bytes = _apply_mutations(base_bytes, case.get("mutations", []), f"{cctx}({cid})")
+            case_bytes = apply_mutations(base_bytes, case.get("mutations", []), f"{cctx}({cid})")
             file_blobs = {"$input": case_bytes}
 
             raw_inputs = case.get("inputs", {})
@@ -286,16 +289,22 @@ def lint_manifest(manifest_path: Path = DEFAULT_MANIFEST) -> dict:
                     src_placeholder = assertion.get("output_from", "$input")
                     _require(isinstance(src_placeholder, str) and src_placeholder in file_blobs,
                              f"{actx}: unknown output_from source {src_placeholder!r}")
-                    _apply_mutations(file_blobs[src_placeholder], assertion["output_mutations"],
+                    apply_mutations(file_blobs[src_placeholder], assertion["output_mutations"],
                                      f"{actx}.output_mutations")
                 total_assertions += 1
+            inputs = {name: file_blobs[f"${name}"] for name in raw_inputs}
+            bound.append((vector, case, case_bytes, inputs))
 
-    return {
+    return manifest, _sha256(raw), bound, {
         "vectors": len(vectors),
         "cases": len(case_ids),
         "assertions": total_assertions,
         "not_tested": len(not_tested),
     }
+
+
+def lint_manifest(manifest_path: Path = DEFAULT_MANIFEST) -> dict:
+    return load_manifest(manifest_path)[3]
 
 
 def _expect_failure(tmp_manifest: Path, expected_substr: str, label: str) -> None:
