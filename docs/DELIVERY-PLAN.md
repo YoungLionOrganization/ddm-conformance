@@ -183,3 +183,11 @@ On a busy build host the runner's one-second test override timed out
 ordinary mock commands. With the standard ten-second deadline, only the
 intentional hang timed out. The runner self-tests passed. Next cross-check
 indexed row boundaries and repeat the combined provider audit.
+
+### Candidate audit provenance (14.1.2, 14.1.4)
+
+The audit now compares the runner digest and integer timeout with this
+checkout and requires both coverage tables. Runner self-tests mutate or
+remove those fields from a passing mock report. Use the matching checkout
+for earlier reports. These checks establish internal consistency only.
+Independent review, build provenance and approved fixtures remain open.

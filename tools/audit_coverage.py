@@ -48,6 +48,10 @@ def audit(report):
     manifest, digest, cases = run_vectors.load_cases()
     require(type(report["report_version"]) is int and report["report_version"] == 1 and report["manifest_sha256"] == digest
             and report["spec_revision"] == manifest["spec_revision"], "report or corpus revision mismatch")
+    require(report.get("runner_sha256") == run_vectors.digest(Path(run_vectors.__file__).read_bytes()),
+            "runner digest mismatch")
+    require(same_json(report.get("execution_timeout_seconds"), run_vectors.EXECUTION_TIMEOUT),
+            "execution timeout mismatch")
     require(not manifest["not_tested"], "manifest contains untested cases")
     flags = report["providers"]
     require(set(flags) == set(PROVIDERS) and all(type(v) is bool for v in flags.values()),
@@ -96,11 +100,9 @@ def audit(report):
             require(type(index) is int and index in excluded and same_json(excluded.pop(index), entry["when"])
                     and entry["reason"] == "provider mismatch", f"{identity}: invalid exclusion {index}")
     require(same_json(report["summary"], run_vectors.status_counts(results)), "incorrect summary")
-    if "coverage" in report:
-        require(same_json(report["coverage"], run_vectors.coverage_rows(results)), "incorrect coverage rows")
-    if "operation_matrix" in report:
-        require(same_json(report["operation_matrix"], run_vectors.operation_matrix(results)),
-                "incorrect operation matrix")
+    require(same_json(report.get("coverage"), run_vectors.coverage_rows(results)), "incorrect coverage rows")
+    require(same_json(report.get("operation_matrix"), run_vectors.operation_matrix(results)),
+            "incorrect operation matrix")
     return seen
 
 

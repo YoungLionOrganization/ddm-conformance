@@ -95,7 +95,9 @@ python3 tools/audit_coverage.py --implementation-revision "$CORE_SHA" \
 ```
 
 The audit expects passing CLI and adapter reports with verified provider
-flags. It checks the case inventory, input hashes, manifest expectations,
+flags. Use the same runner file bytes and execution timeout as the audit
+checkout. Both JSON coverage tables are required even when no Markdown
+matrix was requested. The audit checks the case inventory, input hashes, manifest expectations,
 operation indices, exclusions, totals, exact output text, error codes and
 required file absence. Each operation records the SHA-256 of the primary
 and auxiliary files after execution. If any source changes or disappears,

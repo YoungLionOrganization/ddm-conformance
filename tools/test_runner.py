@@ -288,6 +288,13 @@ def test_runner_behaviors() -> None:
             for change in (
                 lambda r: r["operation_matrix"][0]["cells"]["read"].update(status="PASS"),
                 lambda r: r.update(report_version=True),
+                lambda r: r.pop("coverage"),
+                lambda r: r.pop("operation_matrix"),
+                lambda r: r.pop("runner_sha256"),
+                lambda r: r.update(runner_sha256="0" * 64),
+                lambda r: r.pop("execution_timeout_seconds"),
+                lambda r: r.update(execution_timeout_seconds=run_vectors.EXECUTION_TIMEOUT + 1),
+                lambda r: r.update(execution_timeout_seconds=float(run_vectors.EXECUTION_TIMEOUT)),
                 lambda r: r["cases"][0]["operations"][0]["observed"].update(stdout="wrong"),
                 lambda r: r["cases"][0]["operations"][0]["observed"].update(stderr="unexpected"),
                 lambda r: r["cases"][0]["operations"][0]["observed"].update(exit=False),
