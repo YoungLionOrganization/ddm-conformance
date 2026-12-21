@@ -196,7 +196,7 @@ def test_operation_matrix() -> None:
 
 
 def test_utf8_diagnostic() -> None:
-    with patch("run_vectors.subprocess.run") as run:
+    with patch("run_vectors.run_bounded") as run:
         result = run.return_value
         result.stdout = ""
         result.returncode = 1
@@ -207,6 +207,20 @@ def test_utf8_diagnostic() -> None:
         for diagnostic in ("invalid_utf at byte 31\n", "invalid_utf8 at byte 31\nextra\n"):
             result.stderr = diagnostic
             assert run_vectors.check(Path("cli"), {}, assertion)["status"] == "FAIL"
+
+
+def test_bounded_capture() -> None:
+    with patch.object(run_vectors, "STREAM_LIMIT", 64):
+        command = [sys.executable, "-c", "import sys; print('x'*64, end=''); sys.stderr.write('y'*64)"]
+        result = run_vectors.run_bounded(command)
+        assert result.returncode == 0 and result.stdout == "x" * 64 and result.stderr == "y" * 64
+        for name in ("stdout", "stderr"):
+            code = f"import sys; sys.{name}.write('x'*65); sys.{name}.flush()"
+            result = run_vectors.check(sys.executable, {}, {"command": ["-c", code], "exit": 0})
+            assert result["status"] == "ERROR" and name + " exceeded 64 bytes" in result["error"]
+        bad = run_vectors.check(sys.executable, {}, {
+            "command": ["-c", "import sys; sys.stdout.buffer.write(bytes([255]))"], "exit": 0})
+        assert bad["status"] == "ERROR"
 
 
 def test_bounded_output() -> None:
@@ -260,7 +274,7 @@ def test_audited_rejection() -> None:
 
 def test_provider_probe() -> None:
     flags = dict.fromkeys(lint_corpus.PROVIDERS, False)
-    with patch("run_vectors.subprocess.run") as run:
+    with patch("run_vectors.run_bounded") as run:
         result = run.return_value
         result.returncode = 0
         result.stdout = json.dumps(flags)
@@ -386,6 +400,8 @@ def test_runner_behaviors() -> None:
                 lambda r: r.pop("validator_sha256"),
                 lambda r: r.update(validator_sha256="0" * 64),
                 lambda r: r.update(runner_sha256="0" * 64),
+                lambda r: r.pop("stream_limit_bytes"),
+                lambda r: r.update(stream_limit_bytes=run_vectors.STREAM_LIMIT + 1),
                 lambda r: r.pop("execution_timeout_seconds"),
                 lambda r: r.update(execution_timeout_seconds=run_vectors.EXECUTION_TIMEOUT + 1),
                 lambda r: r.update(execution_timeout_seconds=float(run_vectors.EXECUTION_TIMEOUT)),
@@ -535,6 +551,7 @@ def main() -> int:
     test_coverage_groups()
     test_operation_matrix()
     test_utf8_diagnostic()
+    test_bounded_capture()
     test_bounded_output()
     test_audited_rejection()
     test_provider_probe()

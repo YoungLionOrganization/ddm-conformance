@@ -6,13 +6,18 @@ import argparse
 from collections import Counter
 import hashlib
 import json
+import os
 from pathlib import Path
 import platform
+import queue
 import re
+import signal
 import stat
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 
 import lint_corpus
 
@@ -95,6 +100,58 @@ def verify_authenticated_stream(data, expected):
 
 
 EXECUTION_TIMEOUT = 10
+STREAM_LIMIT = 1024 * 1024
+
+
+def run_bounded(command):
+    """Drain both pipes concurrently, retaining at most one probe byte over each cap."""
+    deadline = time.monotonic() + EXECUTION_TIMEOUT
+    completed = queue.Queue()
+    limit = STREAM_LIMIT
+
+    def drain(name, pipe):
+        try:
+            with pipe:
+                data = pipe.read(limit + 1)
+            completed.put((name, data))
+        except OSError as error:
+            completed.put((name, error))
+
+    grouped = os.name == "posix"
+    process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                               stderr=subprocess.PIPE, start_new_session=grouped)
+    try:
+        for name in ("stdout", "stderr"):
+            reader = threading.Thread(target=drain, args=(name, getattr(process, name)), daemon=True)
+            reader.start()
+        streams = {}
+        for _ in range(2):
+            try:
+                name, data = completed.get(timeout=max(0, deadline - time.monotonic()))
+            except queue.Empty:
+                raise subprocess.TimeoutExpired(command, EXECUTION_TIMEOUT) from None
+            if isinstance(data, OSError):
+                raise data
+            if len(data) > limit:
+                raise OSError(f"{name} exceeded {limit} bytes")
+            streams[name] = data
+        code = process.wait(timeout=max(0, deadline - time.monotonic()))
+    except BaseException:
+        # A child may still hold a pipe after the immediate command exited.
+        try:
+            if grouped:
+                os.killpg(process.pid, signal.SIGKILL)
+            else:
+                process.kill()
+        except ProcessLookupError:
+            pass
+        process.wait()
+        raise
+
+    def text(data):
+        return data.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+
+    return subprocess.CompletedProcess(command, code, text(streams["stdout"]), text(streams["stderr"]))
 
 
 def read_output(path, limit):
@@ -126,7 +183,7 @@ def check(cli, files, assertion):
     command = [str(cli)]
     command.extend(str(files.get(arg, arg)) for arg in assertion["command"])
     try:
-        result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", timeout=EXECUTION_TIMEOUT)
+        result = run_bounded(command)
     except (OSError, UnicodeError, subprocess.TimeoutExpired) as error:
         return {"expected": assertion, "error": str(error), "status": "ERROR"}
 
@@ -327,8 +384,7 @@ def unique_keys(pairs):
 
 
 def probe_providers(executable, expected):
-    result = subprocess.run([str(executable), "providers"], capture_output=True,
-                            timeout=EXECUTION_TIMEOUT)
+    result = run_bounded([str(executable), "providers"])
     if result.returncode != 0:
         raise ValueError(f"providers exited with {result.returncode}")
 
@@ -399,6 +455,7 @@ def main():
                   "cli_sha256": executable_digest, "adapter_sha256": adapter_digest,
                   "platform": platform.platform(),
                   "execution_timeout_seconds": EXECUTION_TIMEOUT,
+                  "stream_limit_bytes": STREAM_LIMIT,
                   "runner_sha256": digest(Path(__file__).read_bytes()),
                   "validator_sha256": validator_digest(),
                   "coverage": coverage_rows(results), "operation_matrix": matrix,

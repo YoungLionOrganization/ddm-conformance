@@ -51,6 +51,7 @@ def audit(report):
     require(report.get("runner_sha256") == run_vectors.digest(Path(run_vectors.__file__).read_bytes()),
             "runner digest mismatch")
     require(report.get("validator_sha256") == run_vectors.validator_digest(), "validator digest mismatch")
+    require(same_json(report.get("stream_limit_bytes"), run_vectors.STREAM_LIMIT), "stream limit mismatch")
     require(same_json(report.get("execution_timeout_seconds"), run_vectors.EXECUTION_TIMEOUT),
             "execution timeout mismatch")
     require(not manifest["not_tested"], "manifest contains untested cases")

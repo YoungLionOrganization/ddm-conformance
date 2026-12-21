@@ -257,3 +257,25 @@ lengths and the self-test reconciles the literal file and mutation list.
 This changes the manifest digest and package index, but not the input
 bytes or assertion count. Retain `9aba5ee` for the earlier expectations.
 Next run the new output comparison against the installed Core CLI.
+
+### Portable package evidence (2.1.9)
+
+The three runners (Ubuntu 24.04, macOS 15, Windows 2025) produced the
+same input archive at each revision. No Core binary or providers were
+used. The spec pin is `54794b8c401d15a8049cd33d59e1c215915940d66041fa10e52fe4c601215eaf`.
+
+| Corpus and exporter | Archive SHA-256 |
+| --- | --- |
+| [9aba5ee](https://github.com/YoungLionOrganization/ddm-conformance/actions/runs/50835040797) | `ab7865de93c92d6ba93297b9aa2ff94f593eedc69573071b0eefdbe7deb40ead` |
+| [c16271e](https://github.com/YoungLionOrganization/ddm-conformance/actions/runs/50835432771) | `54921d1bfa7c35c7dd16fbcd66ae00ce073875e7a804956ed104b6134558057f` |
+
+The second run includes the new `PCK-DICTIONARY-REPACK` expectation
+in the manifest digest. The observed result covers the export and
+worksheet checks only. Independent implementation evidence remains open.
+
+### Bounded command output (3.1.9)
+
+Probe and operation capture now share one deadline and separate stream
+limits. Tests cover exact capacity on both pipes, either stream one byte
+over, invalid UTF-8, timeout and altered report limits. Next cover
+descendant cleanup, temporary storage limits and process memory isolation.

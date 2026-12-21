@@ -80,8 +80,12 @@ Each row counts cases and selected operations separately. Provider
 exclusions have their own count. Missing dimensions on
 declared `NOT_TESTED` cases appear as `null`.
 
-Use `runner_sha256`, `validator_sha256` and `execution_timeout_seconds`
-to identify the runner, shared manifest validator and subprocess time limit.
+Reports record `runner_sha256`, `validator_sha256`, `execution_timeout_seconds`
+and `stream_limit_bytes`. Each command and provider probe gets ten seconds
+and a separate 1 MiB limit for each of stdout and stderr. Exceeding a limit
+fails the probe or records an operation error. On POSIX systems cleanup
+targets the process group. On Windows it targets the immediate command.
+Run untrusted software only in an isolated environment.
 The runner loads the same checked cases as the linter. A missing provider
 branch stops execution before any fixture command runs. A passing candidate
 row still needs independent review. An absent profile has no recorded observations.
