@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import platform
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -132,6 +133,27 @@ def verify_authenticated_stream(data, expected):
 EXECUTION_TIMEOUT = 10
 
 
+def read_output(path, limit):
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode):
+        raise ValueError("writer output is not a regular file")
+    if info.st_size > limit:
+        raise ValueError("writer output exceeds expected size")
+    with path.open("rb") as stream:
+        data = stream.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError("writer output grew beyond expected size")
+    return data
+
+
+def authenticated_output_limit(expected):
+    # At most eight bytes per width-dependent integer. The fixed header
+    # includes mode, chunk count, identity and key ID. Each raw frame adds
+    # codec, two extents, CRC, nonce and tag before the payload.
+    sizes = expected["chunk_sizes"]
+    return (16 + 8 + 1 + 8 + 16 + 8) + len(sizes) * (1 + 16 + 4 + 12 + 16) + sum(sizes)
+
+
 def check(cli, files, assertion):
     wanted = None
     if "output_mutations" in assertion:
@@ -156,10 +178,21 @@ def check(cli, files, assertion):
         expected["stderr"] = assertion["error_code"]
     passed = comparison == expected
     if assertion.get("output_absent"):
-        observed["output_exists"] = files["$output"].exists()
+        try:
+            files["$output"].lstat()
+        except FileNotFoundError:
+            observed["output_exists"] = False
+        except OSError as error:
+            return {"expected": assertion, "observed": observed, "error": str(error), "status": "ERROR"}
+        else:
+            observed["output_exists"] = True
         passed = passed and not observed["output_exists"]
     if wanted is not None:
-        actual = files["$output"].read_bytes() if files["$output"].is_file() else None
+        try:
+            actual = read_output(files["$output"], len(wanted))
+        except (OSError, ValueError) as error:
+            observed["output_error"] = str(error)
+            actual = None
         passed = passed and actual == wanted
         observed["output_sha256"] = digest(actual) if actual is not None else None
         observed["expected_output_sha256"] = digest(wanted)
@@ -174,7 +207,9 @@ def check(cli, files, assertion):
         except ImportError as error:
             return {"expected": assertion, "observed": observed, "error": str(error), "status": "ERROR"}
         try:
-            verify_authenticated_stream(files["$output"].read_bytes(), assertion["authenticated_stream"])
+            stream_spec = assertion["authenticated_stream"]
+            data = read_output(files["$output"], authenticated_output_limit(stream_spec))
+            verify_authenticated_stream(data, stream_spec)
         except (OSError, ValueError, InvalidTag) as error:
             observed["output_error"] = str(error) or "invalid authentication tag"
             passed = False

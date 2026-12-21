@@ -152,6 +152,40 @@ def test_utf8_diagnostic() -> None:
             assert run_vectors.check(Path("cli"), {}, assertion)["status"] == "FAIL"
 
 
+def test_bounded_output() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        source = Path(tmp) / "input"
+        output = Path(tmp) / "output"
+        source.write_bytes(b"abc")
+        files = {"$input": source, "$output": output}
+        assertion = {"command": ["-c", "pass"], "exit": 0, "output_mutations": []}
+
+        output.write_bytes(b"abc")
+        assert run_vectors.check(sys.executable, files, assertion)["status"] == "PASS"
+        output.write_bytes(b"ab")
+        short = run_vectors.check(sys.executable, files, assertion)
+        assert short["status"] == "FAIL" and short["observed"]["first_different_byte"] == 2
+        with output.open("wb") as stream:
+            stream.truncate(1 << 20)
+        with patch.object(Path, "open", side_effect=AssertionError("oversize file opened")):
+            try:
+                run_vectors.read_output(output, 3)
+            except ValueError as error:
+                assert "exceeds" in str(error)
+            else:
+                raise AssertionError("accepted oversized writer output")
+        assert run_vectors.check(sys.executable, files, assertion)["status"] == "FAIL"
+        output.unlink()
+        if sys.platform != "win32":
+            output.symlink_to(source)
+            assert run_vectors.check(sys.executable, files, assertion)["status"] == "FAIL"
+            source.unlink()
+            absent = {"command": ["-c", "pass"], "exit": 0, "output_absent": True}
+            assert run_vectors.check(sys.executable, files, absent)["status"] == "FAIL"
+
+    assert run_vectors.authenticated_output_limit({"chunk_sizes": [3, 5]}) == 171
+
+
 def test_audited_rejection() -> None:
     assertion = {"exit": 1, "error_code": "invalid_utf8", "output_absent": True}
     observed = {"exit": 1, "stdout": "", "stderr": "invalid_utf8 at byte 31 in field 4\n",
@@ -433,6 +467,7 @@ def main() -> int:
     test_coverage_groups()
     test_operation_matrix()
     test_utf8_diagnostic()
+    test_bounded_output()
     test_audited_rejection()
     test_provider_probe()
     test_runner_behaviors()

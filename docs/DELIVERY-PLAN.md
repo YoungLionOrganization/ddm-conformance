@@ -191,3 +191,12 @@ checkout and requires both coverage tables. Runner self-tests mutate or
 remove those fields from a passing mock report. Use the matching checkout
 for earlier reports. These checks establish internal consistency only.
 Independent review, build provenance and approved fixtures remain open.
+
+### Writer output bounds (13.2.4)
+
+Exact-output checks limit reads to the expected extent plus one probe
+byte. Raw authenticated frames use the fixture chunk lengths and maximum
+legal width for framing. Tests cover exact and short files, oversize
+rejection before opening, symbolic links and dangling output paths.
+Existing snapshot rollback cases still reuse the previous output.
+Next verify the bounded reads against the installed provider builds.
