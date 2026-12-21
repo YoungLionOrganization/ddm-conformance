@@ -183,7 +183,8 @@ def test_bounded_output() -> None:
             absent = {"command": ["-c", "pass"], "exit": 0, "output_absent": True}
             assert run_vectors.check(sys.executable, files, absent)["status"] == "FAIL"
 
-    assert run_vectors.authenticated_output_limit({"chunk_sizes": [3, 5]}) == 171
+    # 57-byte header, two 49-byte frame headers, eight payload bytes.
+    assert run_vectors.authenticated_output_limit({"chunk_sizes": [3, 5]}) == 163
 
 
 def test_audited_rejection() -> None:
