@@ -200,3 +200,12 @@ legal width for framing. Tests cover exact and short files, oversize
 rejection before opening, symbolic links and dangling output paths.
 Existing snapshot rollback cases still reuse the previous output.
 Next verify the bounded reads against the installed provider builds.
+
+### Assertion schema (2.1.5)
+
+CI passed the runner provenance controls at `84c7c3b`. The manifest
+linter now rejects duplicate JSON keys, unknown assertion fields, null
+provider predicates, conflicting diagnostics and invalid output checks.
+It checks authenticated writer expectations against the declared chunk
+sizes before execution. Negative tests use synthetic manifests only.
+Next cover unknown fields on vectors, cases and mutation records.

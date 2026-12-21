@@ -120,8 +120,9 @@ def _validate_provider_matrix(assertions: list, context: str) -> None:
     _require(isinstance(assertions, list) and len(assertions) > 0, f"{context}: assertions must be non-empty list")
     for idx, assertion in enumerate(assertions):
         actx = f"{context}.assertions[{idx}]"
-        when = assertion.get("when")
-        if when is not None:
+        _require(isinstance(assertion, dict), f"{actx}: assertion must be object")
+        if "when" in assertion:
+            when = assertion["when"]
             _require(isinstance(when, dict) and set(when.keys()).issubset(PROVIDERS),
                      f"{actx}: invalid provider predicate keys {when!r}")
             for pname, pval in when.items():
@@ -135,10 +136,45 @@ def _validate_provider_matrix(assertions: list, context: str) -> None:
         _require(len(matched) >= 1, f"{context}: zero assertions apply under provider matrix {state}")
 
 
+def _unique_keys(pairs):
+    values = dict(pairs)
+    _require(len(values) == len(pairs), "duplicate JSON key in manifest")
+    return values
+
+
+def _validate_expectations(assertion: dict, context: str) -> None:
+    outputs = {"output_absent", "output_mutations", "authenticated_stream"}
+    allowed = outputs | {"tool", "command", "exit", "stdout", "stderr", "error_code", "when", "output_from"}
+    unknown = set(assertion) - allowed
+    _require(not unknown, f"{context}: unknown assertion keys {sorted(unknown)}")
+    for key in ("stdout", "stderr"):
+        if key in assertion:
+            _require(isinstance(assertion[key], str), f"{context}: {key} must be text")
+    _require(not {"error_code", "stderr"} <= assertion.keys(), f"{context}: ambiguous diagnostic")
+    checks = outputs.intersection(assertion)
+    _require(len(checks) <= 1, f"{context}: conflicting output checks")
+    _require(not checks or "$output" in assertion["command"], f"{context}: missing $output argument")
+    _require("output_from" not in assertion or "output_mutations" in assertion,
+             f"{context}: output_from requires output_mutations")
+    if "output_absent" in assertion:
+        _require(assertion["output_absent"] is True, f"{context}: output_absent must be true")
+    if "authenticated_stream" in assertion:
+        stream = assertion["authenticated_stream"]
+        _require(isinstance(stream, dict) and set(stream) == {"identity", "chunk_sizes", "plaintext"},
+                 f"{context}: invalid stream expectation")
+        sizes = stream["chunk_sizes"]
+        _require(isinstance(sizes, list) and all(type(size) is int and size >= 0 for size in sizes),
+                 f"{context}: invalid chunk sizes")
+        for name, size in (("identity", 16), ("plaintext", sum(sizes))):
+            value = stream[name]
+            _require(isinstance(value, str) and len(value) == 2 * size and re.fullmatch("[0-9a-f]*", value),
+                     f"{context}: invalid stream {name}")
+
+
 def lint_manifest(manifest_path: Path = DEFAULT_MANIFEST) -> dict:
     _require(manifest_path.is_file(), f"manifest not found: {manifest_path}")
     try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"), object_pairs_hook=_unique_keys)
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise CorpusLintError(f"failed parsing manifest JSON: {exc}") from exc
 
@@ -225,6 +261,7 @@ def lint_manifest(manifest_path: Path = DEFAULT_MANIFEST) -> dict:
                                  f"{actx}: malformed placeholder token {token!r}")
                         _require(token == "$output" or token in file_blobs,
                                  f"{actx}: unbound command placeholder {token!r}")
+                _validate_expectations(assertion, actx)
                 exit_code = assertion.get("exit")
                 _require(isinstance(exit_code, int) and not isinstance(exit_code, bool) and exit_code in ALLOWED_EXITS,
                          f"{actx}: invalid exit code {exit_code!r}")
@@ -235,7 +272,7 @@ def lint_manifest(manifest_path: Path = DEFAULT_MANIFEST) -> dict:
                     _require(exit_code != 0, f"{actx}: error_code requires non-zero expected exit")
                 if "output_mutations" in assertion:
                     src_placeholder = assertion.get("output_from", "$input")
-                    _require(src_placeholder in file_blobs,
+                    _require(isinstance(src_placeholder, str) and src_placeholder in file_blobs,
                              f"{actx}: unknown output_from source {src_placeholder!r}")
                     _apply_mutations(file_blobs[src_placeholder], assertion["output_mutations"],
                                      f"{actx}.output_mutations")
@@ -329,6 +366,25 @@ def run_self_tests() -> None:
                         "unbound command placeholder", "unbound placeholder")
         _expect_failure(make_env(base / "rev", lambda _f, d: d["vectors"][0].__setitem__("review", "draft")),
                         "review", "invalid review state")
+        duplicate = make_env(base / "duplicate", lambda _f, _d: None)
+        duplicate.write_text('{"exit":0,"exit":1}', encoding="utf-8")
+        _expect_failure(duplicate, "duplicate JSON key", "duplicate key")
+        stream = {"identity": "00" * 16, "chunk_sizes": [2], "plaintext": "abcd"}
+        for index, (changes, reason) in enumerate((
+            ({"when": None}, "predicate keys"),
+            ({"output_absnt": True}, "unknown assertion keys"),
+            ({"error_code": "invalid_magic", "stderr": ""}, "ambiguous diagnostic"),
+            ({"output_absent": 1}, "output_absent must be true"),
+            ({"output_from": "$input"}, "output_from requires"),
+            ({"output_absent": True, "output_mutations": []}, "conflicting output"),
+            ({"command": ["read", "$input"], "output_absent": True}, "missing $output"),
+            ({"authenticated_stream": stream | {"chunk_sizes": [True]}}, "invalid chunk sizes"),
+            ({"authenticated_stream": stream | {"plaintext": "00"}}, "invalid stream plaintext"),
+        )):
+            def change(_fixtures, doc):
+                assertion = doc["vectors"][0]["cases"][0]["assertions"][0]
+                assertion.update({"command": ["write", "$input", "$output"]}, **changes)
+            _expect_failure(make_env(base / f"expectation-{index}", change), reason, reason)
 
 
 def main() -> int:
