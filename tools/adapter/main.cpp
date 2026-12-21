@@ -689,6 +689,33 @@ int main(int argc, char** argv) {
         }
         return 0;
     }
+    if (argc == 3 && command == "indexed-record") {
+        const auto opened = DocumentReader::open_file(argv[2], {.list_checkpoint_interval = 1});
+        if (const auto* problem = std::get_if<DocumentError>(&opened)) {
+            return error(*problem);
+        }
+        const auto& reader = std::get<DocumentReader>(opened);
+        if (reader.info().entry_count != 2 || reader.record_scan_bound() != 1) {
+            return 2;
+        }
+        for (auto index : {2u, 1u, 0u}) {
+            const auto boundary = reader.record_boundary(index);
+            if (const auto* problem = std::get_if<DocumentError>(&boundary)) {
+                return error(*problem);
+            }
+            std::cout << std::get<std::uint64_t>(boundary) << '\n';
+        }
+        const auto result = reader.record_field(0, 2);
+        if (const auto* problem = std::get_if<DocumentError>(&result)) {
+            return error(*problem);
+        }
+        const auto& value = std::get<std::optional<FieldValue>>(result);
+        if (!value || value->type != ValueType::string) {
+            return 2;
+        }
+        hex(value->bytes);
+        return 0;
+    }
     if (argc == 3 && command == "indexed-reverse") {
         const auto data = read_example(argv[2]);
         auto opened = DocumentReader::open_memory(data, {.list_checkpoint_interval = 1});

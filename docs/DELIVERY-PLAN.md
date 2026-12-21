@@ -291,3 +291,17 @@ also rejects symbolic manifest and fixture files, including aliases
 inside the same directory, and requires an ID on each untested case.
 Next verify command identity across a full run and test descendant
 cleanup on resource errors.
+
+### Indexed SchemaDDM and StandardDDM field validation (10.3.4.3, 6.1.8)
+
+Core `08c7d27` passed 386 cases in each Linux installation (default,
+mapping disabled, OpenSSL with Deflate, Zstd and LZ4). The combined
+audit covered all 685 assertions. SCH-INDEX-REVERSE, SCH-INDEX-SHORT
+and SCH-INDEX-LATE distinguish valid reverse reads, incomplete frames
+and deferred payload errors. Both direct Standard field validations
+and the complete Packed dictionary output comparison passed.
+
+The input ZIP exported and verified locally with SHA-256
+`3a26a31f856f3dd00bcac91e38ca6b41b63b235757bac460e0aeef20808a43d3`.
+Next check sequential field and row visitors and cancellation. These
+results use the Core adapter and do not confer independent approval.

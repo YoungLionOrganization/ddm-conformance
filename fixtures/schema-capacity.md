@@ -38,3 +38,8 @@ and must remain byte-identical. The larger document needs 68 bytes.
 
 An offset of four at byte 38 leaves an invalid gap. Replacing the first
 value must reject that input and produce no output.
+
+Indexing every row yields boundaries 30, 48 and 66 including the end.
+Increasing the second length at 48 by one must fail on open. Invalid
+UTF-8 at byte 62 instead permits selective access to row 0 while full
+validation fails. The lookup bound is one record length prefix.
