@@ -647,7 +647,7 @@
      ]},
     {"id": "PCK-DICTIONARY-REPACK",
      "assertions": [
-      {"command": ["repack", "$input", "$output", "standard", "offsets"], "exit": 0, "stdout": "Wrote repacked DDM 1.1 sequence\n"},
+      {"command": ["repack", "$input", "$output", "standard", "offsets"], "exit": 0, "stdout": "Wrote repacked DDM 1.1 sequence\n", "output_mutations": [{"offset": 6, "before": "03", "after": "01"}, {"offset": 18, "before": "09030005020001004102004243010001", "after": "040300050000000200030005004243414243"}]},
       {"command": ["validate", "$output"], "exit": 0, "stdout": "Valid StandardDDM list root\n"},
       {"command": ["element", "$output", "0"], "exit": 0, "stdout": "STRING 2 bytes 42 43\n"},
       {"command": ["element", "$output", "1"], "exit": 0, "stdout": "STRING 1 bytes 41\n"},

@@ -62,6 +62,19 @@ def _setup_fixture_env(tmp_dir: Path, vectors: list) -> tuple[Path, Path, dict]:
     return mpath, fdir, manifest
 
 
+def test_dictionary_repack_bytes() -> None:
+    _, _, cases = run_vectors.load_cases()
+    vector, case, data, _ = next(row for row in cases if row[1]["id"] == "PCK-DICTIONARY-REPACK")
+    assertion = next(a for a in case["assertions"] if a["command"][0] == "repack")
+    worksheet = (run_vectors.MANIFEST.parent / vector["source"]).read_text(encoding="utf-8")
+    expected = bytes.fromhex(lint_corpus.HEX_BLOCK.findall(worksheet)[1])
+    assert len(expected) == 36
+    assert run_vectors.mutate(data, assertion["output_mutations"]) == expected
+    offsets = [int.from_bytes(expected[i:i + 2], "little") for i in range(23, 31, 2)]
+    assert offsets[0] == 0 and offsets[-1] == len(expected[31:])
+    assert [expected[31 + a:31 + b] for a, b in zip(offsets, offsets[1:])] == [b"BC", b"A", b"BC"]
+
+
 def test_input_package() -> None:
     expected = export_inputs.build()
     assert expected == export_inputs.build()
@@ -516,6 +529,7 @@ def test_runner_behaviors() -> None:
 
 
 def main() -> int:
+    test_dictionary_repack_bytes()
     test_input_package()
     test_provider_selection()
     test_coverage_groups()

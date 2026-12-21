@@ -248,3 +248,12 @@ Windows and macOS build their own packages and compare to that value.
 Git checks out the manifest and Python sources with LF endings on all
 three platforms. These jobs compare fixture artifacts, not Core behavior.
 Next compare the observed CI digests before closing the export task.
+
+### Dictionary repack bytes (13.2.4)
+
+`PCK-DICTIONARY-REPACK` now checks all 36 output bytes alongside the
+three CLI element results. The worksheet derives offsets from payload
+lengths and the self-test reconciles the literal file and mutation list.
+This changes the manifest digest and package index, but not the input
+bytes or assertion count. Retain `9aba5ee` for the earlier expectations.
+Next run the new output comparison against the installed Core CLI.
