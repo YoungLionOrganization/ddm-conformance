@@ -231,3 +231,12 @@ drop or alter this digest. The incomplete provider test now requires a
 load error instead of an execution report with an empty operation list.
 Next verify all installed adapters with this runner and retain the
 matching tool revision for each historical report.
+
+### Reproducible candidate inputs (2.1.9)
+
+The exporter packages 383 case inputs and 37 auxiliary inputs at the
+current manifest revision. The runner self-test compares every member,
+index digest and length with the validated corpus. It checks repeatability,
+refusal to overwrite, truncation, extension and same-size corruption.
+Next check reproducibility on independent hosts. Exported inputs remain
+candidates and no release has been published.

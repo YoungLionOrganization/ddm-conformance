@@ -8,6 +8,7 @@ NOT DDM specification conformance evidence.
 """
 
 import hashlib
+from io import BytesIO
 import itertools
 import json
 from pathlib import Path
@@ -16,12 +17,14 @@ import stat
 import sys
 import tempfile
 from unittest.mock import patch
+from zipfile import ZipFile
 
 
 TOOLS_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS_DIR))
 
 import audit_coverage  # noqa: E402
+import export_inputs  # noqa: E402
 import lint_corpus  # noqa: E402
 import run_vectors  # noqa: E402
 
@@ -57,6 +60,47 @@ def _setup_fixture_env(tmp_dir: Path, vectors: list) -> tuple[Path, Path, dict]:
     mpath = fdir / "cases.json"
     mpath.write_text(json.dumps(manifest), encoding="utf-8")
     return mpath, fdir, manifest
+
+
+def test_input_package() -> None:
+    expected = export_inputs.build()
+    assert expected == export_inputs.build()
+    manifest, checksum, cases = run_vectors.load_cases()
+    with ZipFile(BytesIO(expected)) as package:
+        index = json.loads(package.read("index.json"))
+        assert index["manifest_sha256"] == checksum
+        assert index["spec_revision"] == manifest["spec_revision"]
+        assert len(index["cases"]) == len(cases)
+        paths = ["index.json"]
+        for entry, (vector, case, data, inputs) in zip(index["cases"], cases):
+            assert entry["id"] == case["id"] and entry["review"] == vector["review"]
+            assert entry["profile"] == case.get("profile", vector["profile"])
+            payloads = {"$input": data, **{"$" + name: value for name, value in inputs.items()}}
+            assert entry["files"].keys() == payloads.keys()
+            for name, content in payloads.items():
+                member = entry["files"][name]
+                assert member["size"] == len(content)
+                assert member["sha256"] == hashlib.sha256(content).hexdigest()
+                assert package.read(member["path"]) == content
+                paths.append(member["path"])
+        assert package.namelist() == sorted(paths)
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "inputs.zip"
+        export_inputs.publish(path, expected)
+        try:
+            export_inputs.publish(path, b"replacement")
+        except FileExistsError:
+            pass
+        else:
+            raise AssertionError("replaced existing evidence")
+        export_inputs.verify(path, expected)
+        for bad in (expected[:-1], expected + b"!", b"!" + expected[1:]):
+            path.write_bytes(bad)
+            try:
+                export_inputs.verify(path, expected)
+            except ValueError:
+                continue
+            raise AssertionError("accepted altered input package")
 
 
 def test_provider_selection() -> None:
@@ -472,6 +516,7 @@ def test_runner_behaviors() -> None:
 
 
 def main() -> int:
+    test_input_package()
     test_provider_selection()
     test_coverage_groups()
     test_operation_matrix()

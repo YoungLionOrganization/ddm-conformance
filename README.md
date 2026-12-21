@@ -16,6 +16,25 @@ The current manifest contains 74 candidate vectors, 383 scenarios and 679 assert
 | [Specification decisions](https://github.com/YoungLionOrganization/ddm-spec/blob/main/DECISIONS.md) | Approved reader scope and open framing, identifier and writer decisions |
 
 
+## Reproducible candidate inputs
+
+```sh
+python3 tools/export_inputs.py inputs.zip
+python3 tools/export_inputs.py --verify inputs.zip
+```
+
+Use a new output name on a filesystem supporting hard links. Both commands
+print the package SHA-256. Keep that digest and the repository revision
+with the results. Verification rebuilds the package from this checkout
+and compares every byte without extracting the supplied archive.
+
+`index.json` maps case IDs and command placeholders to uncompressed binary
+members, lengths and SHA-256 digests. Primary inputs include case mutations.
+Auxiliary files retain their original bytes. The index carries review state,
+effective profile, spec revision and manifest digest. Use the matching
+`fixtures/cases.json` for the expected operations. This export does not
+approve fixtures or assert implementation compatibility.
+
 ## Independent C++ API checks
 
 The schema edit commands require Core commit `1e8ed93` or later. The list visitor requires `a60a90e` or later. Indexed reverse reads require `697efef` or later. Migration previews require `2da4b86` or later. Cross-field rules require `106828c` or later. Packed UINT choices require `0358853` or later. Stored section streams require `8643b93` or later. Streaming construction requires `dcdeff0` or later. Section replacement requires `97e9d45` or later.
