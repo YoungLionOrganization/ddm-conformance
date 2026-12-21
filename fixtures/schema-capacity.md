@@ -43,3 +43,7 @@ Indexing every row yields boundaries 30, 48 and 66 including the end.
 Increasing the second length at 48 by one must fail on open. Invalid
 UTF-8 at byte 62 instead permits selective access to row 0 while full
 validation fails. The lookup bound is one record length prefix.
+
+The row visitor reports payload offsets 41 and 44 for the first row,
+59 and 62 for the second. Each pair has lengths 3 and 4. A bad byte at
+62 must fail before a second callback. Stopping after row 0 succeeds.

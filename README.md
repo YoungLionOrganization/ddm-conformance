@@ -2,7 +2,7 @@
 
 This repository defines the implementation-independent evidence for DDM reader, writer and interoperability claims. The first reader claim covers every required layout in StandardDDM, SchemaDDM and PackedDDM. Each profile needs its own result. The specification owns the grammar, identifier assignments and compatibility rules.
 
-The current manifest contains 74 candidate vectors, 386 scenarios and 685 assertions. Run `python3 tools/lint_corpus.py` to recount them. The architecture audit preserves its earlier baseline. See the [local provider runs](docs/PROVIDER-RUNS.md) for observed results. A reviewed fixture release and independent implementation reports are still required.
+The current manifest contains 74 candidate vectors, 390 scenarios and 691 assertions. Run `python3 tools/lint_corpus.py` to recount them. The architecture audit preserves its earlier baseline. See the [local provider runs](docs/PROVIDER-RUNS.md) for observed results. A reviewed fixture release and independent implementation reports are still required.
 
 | Document | What to look up |
 | --- | --- |

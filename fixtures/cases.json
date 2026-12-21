@@ -3,6 +3,8 @@
  "vectors": [
   {"source": "standard-bytes-fields.md", "block": 1, "sha256": "708249b93af05b47883baf802d3b3c93f04368ef9c8a231f5f082198120b97c1", "profile": "StandardDDM", "version": "1.1", "layout": "field root", "authority": "FORMAT-1.1.md#bootstrap-and-feature-envelopes", "review": "candidate",
    "cases": [
+    {"id": "STD-VISIT-FIELDS", "assertions": [{"tool": "adapter", "command": ["visit-fields", "$input"], "exit": 0, "stdout": "1 5\n00 ff 61 62 63\n2 0\n\n"}]},
+    {"id": "STD-VISIT-DUPLICATE", "mutations": [{"offset": 40, "before": "02", "after": "01"}], "assertions": [{"tool": "adapter", "command": ["first-field", "$input"], "exit": 0, "stdout": "1 5\n00 ff 61 62 63\n"}, {"tool": "adapter", "command": ["visit-fields", "$input"], "exit": 1, "stdout": "1 5\n00 ff 61 62 63\n", "error_code": "invalid_structure"}]},
     {"id": "STD-BYTES-FORWARD", "assertions": [{"tool": "adapter", "command": ["forward-bytes-field", "$input", "1"], "exit": 0, "stdout": "00 ff 61 62 63\n"}, {"tool": "adapter", "command": ["forward-bytes-field", "$input", "2"], "exit": 0, "stdout": "\n"}, {"tool": "adapter", "command": ["forward-bytes-field", "$input", "3"], "exit": 3}]},
     {"id": "STD-BYTES-FORWARD-DUP", "mutations": [{"offset": 40, "before": "02", "after": "01"}], "assertions": [{"tool": "adapter", "command": ["forward-bytes-field", "$input", "1"], "exit": 1, "error_code": "invalid_structure"}]},
     {"id": "STD-BYTES-FORWARD-LATE", "mutations": [{"offset": 41, "before": "00", "after": "01"}], "assertions": [{"tool": "adapter", "command": ["forward-bytes-field", "$input", "1"], "exit": 1, "error_code": "truncated_input"}, {"command": ["validate", "$input"], "exit": 1, "error_code": "truncated_input"}]},
@@ -538,6 +540,8 @@
    ]},
   {"source": "schema-capacity.md", "block": 2, "sha256": "c861de12dda64dc8121383dce06d4bce19954300519146858a53eb4220c1ca45", "profile": "SchemaDDM", "version": "1.1", "layout": "capacity slot with overflow", "authority": "FORMAT-1.1.md#schemaddm-capacity-slots-with-overflow-storage", "review": "candidate",
    "cases": [
+    {"id": "SCH-VISIT-ROWS", "assertions": [{"tool": "adapter", "command": ["visit-rows", "$input"], "exit": 0, "stdout": "0 41+3 44+4\n1 59+3 62+4\n"}]},
+    {"id": "SCH-VISIT-LATE", "mutations": [{"offset": 62, "before": "31", "after": "ff"}], "assertions": [{"tool": "adapter", "command": ["first-row", "$input"], "exit": 0, "stdout": "0 41+3 44+4\n"}, {"tool": "adapter", "command": ["visit-rows", "$input"], "exit": 1, "stdout": "0 41+3 44+4\n", "error_code": "invalid_utf8"}]},
     {"id": "SCH-INDEX-REVERSE", "assertions": [{"tool": "adapter", "command": ["indexed-record", "$input"], "exit": 0, "stdout": "66\n48\n30\n44 45 46 47\n"}]},
     {"id": "SCH-INDEX-SHORT", "mutations": [{"offset": 48, "before": "11", "after": "12"}], "assertions": [{"tool": "adapter", "command": ["indexed-record", "$input"], "exit": 1, "error_code": "truncated_input"}]},
     {"id": "SCH-INDEX-LATE", "mutations": [{"offset": 62, "before": "31", "after": "ff"}], "assertions": [{"tool": "adapter", "command": ["indexed-record", "$input"], "exit": 0, "stdout": "66\n48\n30\n44 45 46 47\n"}, {"command": ["validate", "$input"], "exit": 1, "error_code": "invalid_utf8"}]},

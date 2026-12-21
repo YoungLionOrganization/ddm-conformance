@@ -23,3 +23,7 @@ The forward-only reader consumes exactly the declared document length.
 Even when field 1 has already been copied, a duplicate ID at byte 40 or
 a nonzero length at 41 invalidates the operation. The adapter discards
 any copied prefix on failure.
+
+The field visitor emits IDs 1 and 2, lengths 5 and 0, and their payloads.
+Repeating ID 1 at byte 40 leaves the first callback intact. Only the
+full scan encounters the duplicate.

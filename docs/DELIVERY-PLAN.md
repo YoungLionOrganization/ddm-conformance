@@ -305,3 +305,12 @@ The input ZIP exported and verified locally with SHA-256
 `3a26a31f856f3dd00bcac91e38ca6b41b63b235757bac460e0aeef20808a43d3`.
 Next check sequential field and row visitors and cancellation. These
 results use the Core adapter and do not confer independent approval.
+
+### Field and record callbacks (10.3.4.1)
+
+Core `ab018b5` passed all 390 cases on Linux with providers off, with
+mapping off and with all four providers enabled. The combined audit
+covered 691 assertions. STD-VISIT-DUPLICATE and SCH-VISIT-LATE check
+both stopping at a valid prefix and reporting a later error. A failing
+row cannot publish a partial callback. Next exercise map, section and
+verified chunk traversal. All fixtures retain candidate status.

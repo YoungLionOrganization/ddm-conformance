@@ -689,6 +689,34 @@ int main(int argc, char** argv) {
         }
         return 0;
     }
+    if (argc == 3 && (command == "visit-fields" || command == "visit-rows" ||
+                      command == "first-field" || command == "first-row")) {
+        const auto opened = DocumentReader::open_file(argv[2]);
+        if (const auto* problem = std::get_if<DocumentError>(&opened)) {
+            return error(*problem);
+        }
+        const auto& reader = std::get<DocumentReader>(opened);
+        bool valid = true;
+        if (command == "visit-fields" || command == "first-field") {
+            const auto problem = reader.visit_fields([&](auto id, const FieldValue& item) {
+                valid = item.type == ValueType::bytes;
+                std::cout << std::dec << id << ' ' << item.bytes.size() << '\n';
+                hex(item.bytes);
+                return valid && command == "visit-fields";
+            });
+            return problem ? error(*problem) : (valid ? 0 : 2);
+        }
+        const auto problem = reader.visit_records([&](auto index, auto row) {
+            std::cout << index;
+            for (const auto& field : row) {
+                valid = valid && field.storage == RecordStorage::payload;
+                std::cout << ' ' << field.offset << '+' << field.length;
+            }
+            std::cout << '\n';
+            return valid && command == "visit-rows";
+        });
+        return problem ? error(*problem) : (valid ? 0 : 2);
+    }
     if (argc == 3 && command == "indexed-record") {
         const auto opened = DocumentReader::open_file(argv[2], {.list_checkpoint_interval = 1});
         if (const auto* problem = std::get_if<DocumentError>(&opened)) {
