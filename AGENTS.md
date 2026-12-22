@@ -1,5 +1,14 @@
 # Contribution rules
 
+## Current assignment and handoff
+
+Read [RULES.md](RULES.md) and [GOAL.md](GOAL.md) before selecting work. For a file-driven `/goal`, use the named outcomes to limit roadmap selection. Follow explicit owner requests independently. An idle goal authorizes no backlog work.
+
+Pin both the specification and tested implementation. Keep the oracle independent from the implementation under test.
+
+On every resume compare remote main, your working revision and existing evidence. Record the next unmet check before yielding. Preserve the goal on failure or interruption. For a supporting goal, return results to its coordinator and keep the parent thread active. For a standalone goal, verify the reset on main before marking the Codex goal complete.
+
+
 Before starting, inspect the Git history, working tree, source requirement and roadmap acceptance criterion. Review and verify directly related fixture, code, test and documentation changes together. Commit each meaningful step as soon as it is complete. Use short English Conventional Commits messages. Exclude temporary output and secrets.
 
 Develop substantial changes on a separate branch. Record the relevant test and build results before opening a pull request. Respect branch protection and preserve the incremental history. Rewrite history only when explicitly requested or required by repository policy.
