@@ -3,6 +3,7 @@
 import argparse
 import json
 import platform
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -24,8 +25,11 @@ if platform.system() == "Windows":
 
 
 def run(adapter, core, corpus, output):
+    if not all(re.fullmatch("[0-9a-f]{40}(?:[0-9a-f]{24})?", revision) for revision in (core, corpus)):
+        raise SystemExit("full core and conformance revisions required")
     source = vector("feature-envelopes")
-    assert len(source) == 27 and source[24:26] == bytes.fromhex("aabb")
+    if len(source) != 27 or source[24:26] != bytes.fromhex("aabb"):
+        raise SystemExit("feature fixture mismatch")
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         (root / "source").write_bytes(source)
@@ -33,7 +37,21 @@ def run(adapter, core, corpus, output):
         header = bytes.fromhex("44444d00 01010100 0101080101 00 2300")
         header += (1).to_bytes(8, "little") + b"\x01\x06" + (1).to_bytes(8, "little") + b"x"
         with (root / "large").open("wb") as f:
+            if platform.system() == "Windows":
+                import msvcrt
+                import ctypes
+                from ctypes import wintypes
+                count = wintypes.DWORD()
+                if not ctypes.windll.kernel32.DeviceIoControl(
+                    wintypes.HANDLE(msvcrt.get_osfhandle(f.fileno())), 0x900C4,
+                    None, 0, None, 0, ctypes.byref(count), None
+                ):
+                    raise OSError("FSCTL_SET_SPARSE failed")
             f.write(header + (1).to_bytes(8, "little") + b"\x01" + ((1 << 32) + 18 - 52).to_bytes(8, "little"))
+            f.seek(101)
+            f.write(bytes.fromhex("ffffff 000000000000000001"))
+            f.write((1).to_bytes(8, "little") + b"\x7b" + (1).to_bytes(8, "little") + b"\xfe")
+            f.write(bytes.fromhex("00000080"))
             f.seek(65535)
             f.write(b"\x11\x22")
             f.seek((1 << 32) + 17)
@@ -42,7 +60,7 @@ def run(adapter, core, corpus, output):
         for mode in ("mapped", "buffered"):
             data = subprocess.check_output([adapter, root, mode], text=True)
             actual = dict(line.split("=", 1) for line in data.splitlines())
-            if actual != EXPECTED:
+            if len(data.splitlines()) != len(EXPECTED) or actual != EXPECTED:
                 raise SystemExit(f"{mode} expected {EXPECTED} observed {actual}")
             rows[mode] = actual
             if (root / "source").read_bytes() != source or len(list(root.iterdir())) != 2:
