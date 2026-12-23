@@ -80,3 +80,11 @@ ln -s "$PWD/fixtures" "$d/fixtures"
 sed -i 's/LA-list UINT:42/LA-list UINT:43/' "$d/tools/lazy_cases.py"
 python3 "$d/tools/lazy_cases.py" /tmp/lazy
 ```
+
+### Automated build (DDM-02-C)
+
+After installing core, configure the adapter above with
+`-DDDM_LAZY_CASES=ON` and run
+`python3 -B tools/lazy_cases.py /tmp/adapter/ddm-lazy-adapter`.
+Run separately in both provider configurations. These 19 observations
+remain outside the 397-case release audit.
