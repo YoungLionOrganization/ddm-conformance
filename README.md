@@ -132,3 +132,7 @@ expected digest from the pinned input and compares both recorded hashes. Every a
 in at least one supplied report. Older v1 reports may lack coverage rows.
 This checks recorded coverage only. It cannot authenticate binaries,
 recover the actual output files or establish independent fixture approval.
+
+## License
+
+This revision is licensed under the [GNU Lesser General Public License v3.0 only](LICENSE) (`LGPL-3.0-only`), except where separately noted. The LGPL incorporates the [GNU GPL v3](COPYING). Include both texts when redistributing this project.

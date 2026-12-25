@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: LGPL-3.0-only
 """DDM-02-C candidate oracle, separate from the release corpus."""
 import argparse
 import json

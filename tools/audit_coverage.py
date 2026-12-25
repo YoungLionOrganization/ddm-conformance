@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: LGPL-3.0-only
 """Reconcile passing, provider-verified candidate reports against this checkout."""
 
 import argparse

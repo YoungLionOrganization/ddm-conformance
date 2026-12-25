@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: LGPL-3.0-only
 
 """Self-test tools/run_vectors.py using mock executables and synthetic failing inputs.
 

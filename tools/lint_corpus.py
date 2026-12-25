@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: LGPL-3.0-only
 
 """Validate conformance manifest, Markdown hex blocks, mutations and provider branches without core."""
 

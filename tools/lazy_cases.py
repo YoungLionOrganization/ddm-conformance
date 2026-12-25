@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: LGPL-3.0-only
 """DDM-01-C candidate observations, independent of the core adapter."""
 import re
 import subprocess
