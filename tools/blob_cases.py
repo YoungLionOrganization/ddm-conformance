@@ -52,6 +52,9 @@ def inputs(root):
     raw = bytearray(vector("blob-chunks"))
     raw[18] = 3
     raw += bytes([0, 3, 3]) + crc32c(b"xyz") + b"xyz"
+    malformed = raw.copy()
+    malformed[20] = 0
+    (root / "malformed").write_bytes(malformed)
     damaged = raw.copy()
     damaged[42] ^= 1
     auth = vector("blob-authenticated")
@@ -72,8 +75,60 @@ def expected(providers):
             "B-cancel": "cancelled@0", "B-sink": "io_error@0",
             "B-forward": "123456789123456789xyz", "B-input": "truncated_input@3",
             "B-order": "123456789123456789xyz", "B-index": "1/0"}
+    rows.update({"B-malformed": "invalid_structure@19", "B-full": "integrity_failure@42",
+                 "B-during": "cancelled@0", "B-truncated": "truncated_input@60",
+                 "B-cap": "resource_limit@26", "B-tail": "xyz"})
     for codec in ("zstd", "lz4", "deflate"):
         rows["B-"+codec] = "123456789" if codec in providers else "provider_unavailable@26"
     rows["B-auth"] = "proof" if "openssl" in providers else "provider_unavailable@78"
     rows["B-tag"] = "integrity_failure@78" if "openssl" in providers else "provider_unavailable@78"
+    for name in ("auth", "tag", "zstd", "deflate", "lz4"):
+        rows["B-pipe-"+name] = rows["B-"+name]
     return rows
+
+
+def large_cases():
+    return {"B-large-"+str(at): bytes(sentinel(at+k) for k in range(n)).hex()
+            for at, n in [(BLOCK-2, 4), (2**32-2, 4), (END-2, 2), (END, 0)]}
+
+
+def run():
+    import argparse
+    import json
+    import platform
+    import subprocess
+    import tempfile
+    parser = argparse.ArgumentParser()
+    parser.add_argument("adapter")
+    parser.add_argument("core")
+    parser.add_argument("corpus")
+    parser.add_argument("output", type=Path)
+    for flag in ("large", "openssl", "zstd", "deflate", "lz4"):
+        parser.add_argument("--"+flag, action="store_true")
+    args = parser.parse_args()
+    providers = [p for p in ("openssl", "zstd", "deflate", "lz4") if getattr(args, p)]
+    oracle = expected(providers)
+    report = dict(version=1, core=args.core, corpus=args.corpus, providers=providers,
+                  platform=platform.system(), observations={})
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder)
+        inputs(root)
+        if args.large:
+            sparse(root / "large")
+            oracle.update(large_cases())
+            report.update(seed=SEED, logical=END, stored=(root / "large").stat().st_size)
+        for workers in ("1", "4"):
+            lines = subprocess.check_output([args.adapter, folder, workers], text=True,
+                                            timeout=120).splitlines()
+            actual = dict(line.split("=", 1) for line in lines)
+            if actual != oracle or len(lines) != len(oracle):
+                raise SystemExit(f"workers={workers} expected/observed " + str({
+                    k: (oracle.get(k), actual.get(k)) for k in oracle.keys() | actual.keys()
+                    if oracle.get(k) != actual.get(k)}))
+            report["observations"][workers] = actual
+            print(platform.system(), workers, len(actual), "passed", providers)
+    args.output.write_text(json.dumps(report, indent=2)+"\n")
+
+
+if __name__ == "__main__":
+    run()
