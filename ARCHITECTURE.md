@@ -1027,19 +1027,19 @@ Core [Core §10.5](https://github.com/YoungLionOrganization/ddm-core/blob/20e4b6
 
 #### 10.5.1. Complete raw chunk directory and logical-range access
 
-Cross-boundary, zero/exact-end ranges, count/length/CRC, corrupted/overlap and invalid offset.
+Cross-boundary, zero/exact-end ranges, count/length/CRC, corrupted/overlap and invalid offset. See [candidate probes](docs/DDM-03.md).
 
 **Acceptance:** Record the governing reviewed decision, exact case/operation, independent expected result, observed evidence or explicit blocker, and pinned revisions before checking this item.
 
 #### 10.5.2. Complete Zstd/LZ4/DEFLATE provider matrix and expansion caps
 
-Known independent compressed bytes, disabled provider, corrupt/trailing/oversized output and bounded range.
+Known independent compressed bytes, disabled provider, corrupt/trailing/oversized output and bounded range. See [candidate probes](docs/DDM-03.md).
 
 **Acceptance:** Record the governing reviewed decision, exact case/operation, independent expected result, observed evidence or explicit blocker, and pinned revisions before checking this item.
 
 #### 10.5.3. Complete authenticated chunk identity, placement and writer verification
 
-Independent AES-GCM, wrong key/tag/AAD/nonce/placement, nonseekable and provider unavailable, no unauthenticated plaintext.
+Independent AES-GCM, wrong key/tag/AAD/nonce/placement, nonseekable and provider unavailable, no unauthenticated plaintext. See [candidate probes](docs/DDM-03.md).
 
 **Acceptance:** Record the governing reviewed decision, exact case/operation, independent expected result, observed evidence or explicit blocker, and pinned revisions before checking this item.
 

@@ -215,9 +215,9 @@ Audit baseline: `7af0324d13546417cd1f9dce33b9e61286b3ecb75cbaa721a3eb154e920e5d3
   - [ ] 10.4.4 Approve mapped scope and separate OS-dependent evidence — [Architecture L1018–L1022](ARCHITECTURE.md#L1018-L1022)
 
 - [ ] 10.5 BlobDDM — ranges, codecs and authenticated chunks — [Architecture L1024–L1026](ARCHITECTURE.md#L1024-L1026)
-  - [ ] 10.5.1 Complete raw chunk directory and logical-range access — [Architecture L1028–L1032](ARCHITECTURE.md#L1028-L1032)
-  - [ ] 10.5.2 Complete Zstd/LZ4/DEFLATE provider matrix and expansion caps — [Architecture L1034–L1038](ARCHITECTURE.md#L1034-L1038)
-  - [ ] 10.5.3 Complete authenticated chunk identity, placement and writer verification — [Architecture L1040–L1044](ARCHITECTURE.md#L1040-L1044)
+  - [ ] 10.5.1 Complete raw chunk directory and logical-range access — [candidate probes](docs/DDM-03.md) — [Architecture L1028–L1032](ARCHITECTURE.md#L1028-L1032)
+  - [ ] 10.5.2 Complete Zstd/LZ4/DEFLATE provider matrix and expansion caps — [candidate probes](docs/DDM-03.md) — [Architecture L1034–L1038](ARCHITECTURE.md#L1034-L1038)
+  - [ ] 10.5.3 Complete authenticated chunk identity, placement and writer verification — [candidate probes](docs/DDM-03.md) — [Architecture L1040–L1044](ARCHITECTURE.md#L1040-L1044)
   - [ ] 10.5.4 Cover partial mutation, rechunking, encrypted reuse and key rotation — [Architecture L1046–L1050](ARCHITECTURE.md#L1046-L1050)
   - [ ] 10.5.5 Approve BlobDDM per codec/auth/mutation scope — [Architecture L1052–L1056](ARCHITECTURE.md#L1052-L1056)
 
